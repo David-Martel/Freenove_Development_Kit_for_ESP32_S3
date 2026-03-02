@@ -18,19 +18,19 @@ from __future__ import division, print_function
 
 import reedsolo
 
-from .mem_definition import EfuseDefineBlocks, EfuseDefineFields, EfuseDefineRegisters
 from ..emulate_efuse_controller_base import EmulateEfuseControllerBase, FatalError
+from .mem_definition import EfuseDefineBlocks, EfuseDefineFields, EfuseDefineRegisters
 
 
 class EmulateEfuseController(EmulateEfuseControllerBase):
-    """ The class for virtual ESP32 operation. Using for HOST_TEST.
-    """
+    """The class for virtual ESP32 operation. Using for HOST_TEST."""
+
     CHIP_NAME = "ESP32-H2"
     mem = None
     debug = False
-    Blocks  = EfuseDefineBlocks
-    Fields  = EfuseDefineFields
-    REGS    = EfuseDefineRegisters
+    Blocks = EfuseDefineBlocks
+    Fields = EfuseDefineFields
+    REGS = EfuseDefineRegisters
 
     def __init__(self, efuse_file=None, debug=False):
         super(EmulateEfuseController, self).__init__(efuse_file, debug)
@@ -65,28 +65,27 @@ class EmulateEfuseController(EmulateEfuseControllerBase):
                 return 32 * 8
             else:
                 return 32 * blk.len
+        elif wr:
+            rs_coding = 32 * 3
+            return 32 * 8 + rs_coding
         else:
-            if wr:
-                rs_coding = 32 * 3
-                return 32 * 8 + rs_coding
-            else:
-                return 32 * blk.len
+            return 32 * blk.len
 
     def handle_coding_scheme(self, blk, data):
         if blk.id != 0:
             # CODING_SCHEME RS applied only for all blocks except BLK0.
             coded_bytes = 12
             data.pos = coded_bytes * 8
-            plain_data = data.readlist('32*uint:8')[::-1]
+            plain_data = data.readlist("32*uint:8")[::-1]
             # takes 32 bytes
             # apply RS encoding
             rs = reedsolo.RSCodec(coded_bytes)
             # 32 byte of data + 12 bytes RS
             calc_encoded_data = list(rs.encode([x for x in plain_data]))
             data.pos = 0
-            if calc_encoded_data != data.readlist('44*uint:8')[::-1]:
+            if calc_encoded_data != data.readlist("44*uint:8")[::-1]:
                 raise FatalError("Error in coding scheme data")
-            data = data[coded_bytes * 8:]
+            data = data[coded_bytes * 8 :]
         if blk.len < 8:
-            data = data[(8 - blk.len) * 32:]
+            data = data[(8 - blk.len) * 32 :]
         return data

@@ -30,4 +30,3 @@ for i in range(10):
     label = lv.label(obj)
     label.set_text("Item: {:d}".format(i))
     label.center()
-

@@ -9,10 +9,12 @@ def event_handler(e):
 
 
 lv.scr_act().set_flex_flow(lv.FLEX_FLOW.COLUMN)
-lv.scr_act().set_flex_align(lv.FLEX_ALIGN.CENTER, lv.FLEX_ALIGN.CENTER, lv.FLEX_ALIGN.CENTER)
+lv.scr_act().set_flex_align(
+    lv.FLEX_ALIGN.CENTER, lv.FLEX_ALIGN.CENTER, lv.FLEX_ALIGN.CENTER
+)
 
 sw = lv.switch(lv.scr_act())
-sw.add_event_cb(event_handler,lv.EVENT.ALL, None)
+sw.add_event_cb(event_handler, lv.EVENT.ALL, None)
 
 sw = lv.switch(lv.scr_act())
 sw.add_state(lv.STATE.CHECKED)
@@ -25,4 +27,3 @@ sw.add_event_cb(event_handler, lv.EVENT.ALL, None)
 sw = lv.switch(lv.scr_act())
 sw.add_state(lv.STATE.CHECKED | lv.STATE.DISABLED)
 sw.add_event_cb(event_handler, lv.EVENT.ALL, None)
-

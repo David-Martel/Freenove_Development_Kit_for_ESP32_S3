@@ -20,10 +20,8 @@ for i in range(9):
     obj = lv.btn(cont)
     # Stretch the cell horizontally and vertically too
     # Set span to 1 to make the cell 1 column/row sized
-    obj.set_grid_cell(lv.GRID_ALIGN.STRETCH, col, 1,
-                      lv.GRID_ALIGN.STRETCH, row, 1)
+    obj.set_grid_cell(lv.GRID_ALIGN.STRETCH, col, 1, lv.GRID_ALIGN.STRETCH, row, 1)
 
     label = lv.label(obj)
-    label.set_text("c" +str(col) +  "r" +str(row))
+    label.set_text("c" + str(col) + "r" + str(row))
     label.center()
-

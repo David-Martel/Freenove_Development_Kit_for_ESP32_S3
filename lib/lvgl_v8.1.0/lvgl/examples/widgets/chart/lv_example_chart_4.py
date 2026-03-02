@@ -18,15 +18,15 @@ def event_cb(e):
             chart.get_point_pos_by_id(series[i], id, p)
             value = series_points[i][id]
             buf = lv.SYMBOL.DUMMY + "$" + str(value)
-            
+
             draw_rect_dsc = lv.draw_rect_dsc_t()
             draw_rect_dsc.init()
             draw_rect_dsc.bg_color = lv.color_black()
             draw_rect_dsc.bg_opa = lv.OPA._50
             draw_rect_dsc.radius = 3
-            draw_rect_dsc.bg_img_src = buf;
+            draw_rect_dsc.bg_img_src = buf
             draw_rect_dsc.bg_img_recolor = lv.color_white()
-            
+
             a = lv.area_t()
             coords = lv.area_t()
             chart.get_coords(coords)
@@ -34,14 +34,15 @@ def event_cb(e):
             a.x2 = coords.x1 + p.x + 20
             a.y1 = coords.y1 + p.y - 30
             a.y2 = coords.y1 + p.y - 10
-            
+
             clip_area = lv.area_t.__cast__(e.get_param())
             lv.draw_rect(a, clip_area, draw_rect_dsc)
-            
+
     elif code == lv.EVENT.RELEASED:
         chart.invalidate()
-            
-# 
+
+
+#
 # Add ticks and labels to the axis and demonstrate scrolling
 #
 
@@ -63,11 +64,10 @@ ser2 = chart.add_series(lv.palette_main(lv.PALETTE.GREEN), lv.chart.AXIS.PRIMARY
 ser1_p = []
 ser2_p = []
 for i in range(10):
-    ser1_p.append(lv.rand(60,90))
-    ser2_p.append(lv.rand(10,40))
+    ser1_p.append(lv.rand(60, 90))
+    ser2_p.append(lv.rand(10, 40))
 ser1.y_points = ser1_p
 ser2.y_points = ser2_p
 
-series = [ser1,ser2]
-series_points=[ser1_p,ser2_p]
-
+series = [ser1, ser2]
+series_points = [ser1_p, ser2_p]

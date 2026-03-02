@@ -1,10 +1,10 @@
 #!//opt/bin/lv_micropython -i
-import utime as time
 import lvgl as lv
-import display_driver
+
 
 def set_value(indic, v):
     meter.set_indicator_value(indic, v)
+
 
 #
 # A simple meter
@@ -26,7 +26,9 @@ meter.set_indicator_start_value(indic, 0)
 meter.set_indicator_end_value(indic, 20)
 
 # Make the tick lines blue at the start of the scale
-indic = meter.add_scale_lines(scale, lv.palette_main(lv.PALETTE.BLUE), lv.palette_main(lv.PALETTE.BLUE), False, 0)
+indic = meter.add_scale_lines(
+    scale, lv.palette_main(lv.PALETTE.BLUE), lv.palette_main(lv.PALETTE.BLUE), False, 0
+)
 meter.set_indicator_start_value(indic, 0)
 meter.set_indicator_end_value(indic, 20)
 
@@ -36,7 +38,9 @@ meter.set_indicator_start_value(indic, 80)
 meter.set_indicator_end_value(indic, 100)
 
 # Make the tick lines red at the end of the scale
-indic = meter.add_scale_lines(scale, lv.palette_main(lv.PALETTE.RED), lv.palette_main(lv.PALETTE.RED), False, 0)
+indic = meter.add_scale_lines(
+    scale, lv.palette_main(lv.PALETTE.RED), lv.palette_main(lv.PALETTE.RED), False, 0
+)
 meter.set_indicator_start_value(indic, 80)
 meter.set_indicator_end_value(indic, 100)
 
@@ -53,6 +57,5 @@ a.set_repeat_delay(100)
 a.set_playback_time(500)
 a.set_playback_delay(100)
 a.set_repeat_count(lv.ANIM_REPEAT.INFINITE)
-a.set_custom_exec_cb(lambda a,val: set_value(indic,val))
+a.set_custom_exec_cb(lambda a, val: set_value(indic, val))
 lv.anim_t.start(a)
-

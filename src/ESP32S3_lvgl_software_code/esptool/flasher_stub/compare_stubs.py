@@ -16,13 +16,19 @@ def verbose_diff(new, old):
 
     for k in ["data", "text"]:
         if len(new[k]) != len(old[k]):
-            print("New %s %d bytes, old stub code %d bytes" % (k, len(new[k]), len(old[k])))
+            print(
+                "New %s %d bytes, old stub code %d bytes"
+                % (k, len(new[k]), len(old[k]))
+            )
         if new[k] != old[k]:
             print("%s is different" % k)
             if len(new[k]) == len(old[k]):
                 for b in range(len(new[k])):
                     if new[k][b] != old[k][b]:
-                        print("  Byte 0x%x: new 0x%02x old 0x%02x" % (b, ord(new[k][b]), ord(old[k][b])))
+                        print(
+                            "  Byte 0x%x: new 0x%02x old 0x%02x"
+                            % (b, ord(new[k][b]), ord(old[k][b]))
+                        )
 
 
 if __name__ == "__main__":

@@ -11,7 +11,9 @@ def event_handler(e):
 
 
 lv.scr_act().set_flex_flow(lv.FLEX_FLOW.COLUMN)
-lv.scr_act().set_flex_align(lv.FLEX_ALIGN.CENTER, lv.FLEX_ALIGN.START, lv.FLEX_ALIGN.CENTER)
+lv.scr_act().set_flex_align(
+    lv.FLEX_ALIGN.CENTER, lv.FLEX_ALIGN.START, lv.FLEX_ALIGN.CENTER
+)
 
 cb = lv.checkbox(lv.scr_act())
 cb.set_text("Apple")
@@ -33,4 +35,3 @@ cb.set_text("Melon")
 cb.add_event_cb(event_handler, lv.EVENT.ALL, None)
 
 cb.update_layout()
-

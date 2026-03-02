@@ -1,8 +1,10 @@
 def row_gap_anim(obj, v):
     obj.set_style_pad_row(v, 0)
 
+
 def column_gap_anim(obj, v):
     obj.set_style_pad_column(v, 0)
+
 
 #
 # Demonstrate column and row gap
@@ -23,8 +25,7 @@ for i in range(9):
     row = i // 3
 
     obj = lv.obj(cont)
-    obj.set_grid_cell(lv.GRID_ALIGN.STRETCH, col, 1,
-                      lv.GRID_ALIGN.STRETCH, row, 1)
+    obj.set_grid_cell(lv.GRID_ALIGN.STRETCH, col, 1, lv.GRID_ALIGN.STRETCH, row, 1)
     label = lv.label(obj)
     label.set_text("{:d},{:d}".format(col, row))
     label.center()
@@ -36,7 +37,7 @@ for i in range(9):
     a_row.set_repeat_count(lv.ANIM_REPEAT.INFINITE)
     a_row.set_time(500)
     a_row.set_playback_time(500)
-    a_row. set_custom_exec_cb(lambda a,val: row_gap_anim(cont,val))
+    a_row.set_custom_exec_cb(lambda a, val: row_gap_anim(cont, val))
     lv.anim_t.start(a_row)
 
     a_col = lv.anim_t()
@@ -46,7 +47,5 @@ for i in range(9):
     a_col.set_repeat_count(lv.ANIM_REPEAT.INFINITE)
     a_col.set_time(500)
     a_col.set_playback_time(500)
-    a_col. set_custom_exec_cb(lambda a,val: column_gap_anim(cont,val))
+    a_col.set_custom_exec_cb(lambda a, val: column_gap_anim(cont, val))
     lv.anim_t.start(a_col)
-
-

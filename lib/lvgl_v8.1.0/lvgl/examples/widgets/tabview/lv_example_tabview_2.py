@@ -1,10 +1,10 @@
 def scroll_begin_event(e):
-
-    #Disable the scroll animations. Triggered when a tab button is clicked */
+    # Disable the scroll animations. Triggered when a tab button is clicked */
     if e.get_code() == lv.EVENT.SCROLL_BEGIN:
         a = lv.anim_t.__cast__(e.get_param())
         if a:
             a.time = 0
+
 
 # Create a Tab view object
 tabview = lv.tabview(lv.scr_act(), lv.DIR.LEFT, 80)
@@ -45,4 +45,3 @@ label = lv.label(tab5)
 label.set_text("Fifth tab")
 
 tabview.get_content().clear_flag(lv.obj.FLAG.SCROLLABLE)
-

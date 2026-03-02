@@ -7,7 +7,7 @@ obj.center()
 
 label = lv.label(obj)
 label.set_text(
-"""
+    """
 Lorem ipsum dolor sit amet, consectetur adipiscing elit.
 Etiam dictum, tortor vestibulum lacinia laoreet, mi neque consectetur neque, vel mattis odio dolor egestas ligula.
 Sed vestibulum sapien nulla, id convallis ex porttitor nec.
@@ -22,7 +22,8 @@ Donec id efficitur risus, at molestie turpis.
 Suspendisse vestibulum consectetur nunc ut commodo.
 Fusce molestie rhoncus nisi sit amet tincidunt.
 Suspendisse a nunc ut magna ornare volutpat.
-""")
+"""
+)
 
 
 # Remove the style of scrollbar to have clean start
@@ -36,9 +37,9 @@ trans.init(props, lv.anim_t.path_linear, 200, 0, None)
 # Create a style for the scrollbars
 style = lv.style_t()
 style.init()
-style.set_width(4)               # Width of the scrollbar
-style.set_pad_right(5)           # Space from the parallel side
-style.set_pad_top(5)             # Space from the perpendicular side
+style.set_width(4)  # Width of the scrollbar
+style.set_pad_right(5)  # Space from the parallel side
+style.set_pad_top(5)  # Space from the perpendicular side
 
 style.set_radius(2)
 style.set_bg_opa(lv.OPA._70)
@@ -52,11 +53,10 @@ style.set_shadow_color(lv.palette_darken(lv.PALETTE.BLUE, 1))
 style.set_transition(trans)
 
 # Make the scrollbars wider and use 100% opacity when scrolled
-style_scrolled =  lv.style_t()
+style_scrolled = lv.style_t()
 style_scrolled.init()
 style_scrolled.set_width(8)
 style_scrolled.set_bg_opa(lv.OPA.COVER)
 
 obj.add_style(style, lv.PART.SCROLLBAR)
 obj.add_style(style_scrolled, lv.PART.SCROLLBAR | lv.STATE.SCROLLED)
-

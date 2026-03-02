@@ -19,4 +19,3 @@ for i in range(8):
     label = lv.label(obj)
     label.set_text("{:d}".format(i))
     label.center()
-

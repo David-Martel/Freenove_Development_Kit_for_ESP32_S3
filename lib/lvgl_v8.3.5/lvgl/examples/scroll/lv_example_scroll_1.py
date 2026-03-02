@@ -35,4 +35,3 @@ child.set_pos(60, 170)
 label = lv.label(child)
 label.set_text("Bottom")
 label.center()
-

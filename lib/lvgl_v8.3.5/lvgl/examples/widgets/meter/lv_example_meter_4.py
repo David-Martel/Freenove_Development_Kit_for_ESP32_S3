@@ -18,7 +18,7 @@ meter.set_scale_range(scale, 0, 100, 360, 0)
 
 # Add a three arc indicator*
 indic_w = 100
-indic1 = meter.add_arc(scale, indic_w,lv.palette_main(lv.PALETTE.ORANGE), 0)
+indic1 = meter.add_arc(scale, indic_w, lv.palette_main(lv.PALETTE.ORANGE), 0)
 meter.set_indicator_start_value(indic1, 0)
 meter.set_indicator_end_value(indic1, 40)
 
@@ -29,4 +29,3 @@ meter.set_indicator_end_value(indic2, 80)
 indic3 = meter.add_arc(scale, indic_w, lv.palette_main(lv.PALETTE.DEEP_ORANGE), 0)
 meter.set_indicator_start_value(indic3, 80)  # Start from the previous
 meter.set_indicator_end_value(indic3, 100)
-

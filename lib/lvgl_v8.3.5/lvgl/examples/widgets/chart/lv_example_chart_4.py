@@ -41,6 +41,7 @@ def event_cb(e):
     elif code == lv.EVENT.RELEASED:
         chart.invalidate()
 
+
 #
 # Add ticks and labels to the axis and demonstrate scrolling
 #
@@ -63,11 +64,10 @@ ser2 = chart.add_series(lv.palette_main(lv.PALETTE.GREEN), lv.chart.AXIS.PRIMARY
 ser1_p = []
 ser2_p = []
 for i in range(10):
-    ser1_p.append(lv.rand(60,90))
-    ser2_p.append(lv.rand(10,40))
+    ser1_p.append(lv.rand(60, 90))
+    ser2_p.append(lv.rand(10, 40))
 ser1.y_points = ser1_p
 ser2.y_points = ser2_p
 
-series = [ser1,ser2]
-series_points=[ser1_p,ser2_p]
-
+series = [ser1, ser2]
+series_points = [ser1_p, ser2_p]

@@ -1,25 +1,29 @@
-CANVAS_WIDTH   = 50
-CANVAS_HEIGHT  = 50
-LV_COLOR_CHROMA_KEY = lv.color_hex(0x00ff00)
+CANVAS_WIDTH = 50
+CANVAS_HEIGHT = 50
+LV_COLOR_CHROMA_KEY = lv.color_hex(0x00FF00)
+
 
 def LV_IMG_BUF_SIZE_ALPHA_1BIT(w, h):
     return int(((w / 8) + 1) * h)
 
+
 def LV_IMG_BUF_SIZE_INDEXED_1BIT(w, h):
     return LV_IMG_BUF_SIZE_ALPHA_1BIT(w, h) + 4 * 2
 
+
 def LV_CANVAS_BUF_SIZE_INDEXED_1BIT(w, h):
     return LV_IMG_BUF_SIZE_INDEXED_1BIT(w, h)
+
 
 #
 # Create a transparent canvas with Chroma keying and indexed color format (palette).
 #
 
 # Create a button to better see the transparency
-btn=lv.btn(lv.scr_act())
+btn = lv.btn(lv.scr_act())
 
 # Create a buffer for the canvas
-cbuf= bytearray(LV_CANVAS_BUF_SIZE_INDEXED_1BIT(CANVAS_WIDTH, CANVAS_HEIGHT))
+cbuf = bytearray(LV_CANVAS_BUF_SIZE_INDEXED_1BIT(CANVAS_WIDTH, CANVAS_HEIGHT))
 
 # Create a canvas and initialize its palette
 canvas = lv.canvas(lv.scr_act())
@@ -38,6 +42,6 @@ c1.full = 1
 canvas.fill_bg(c1, lv.OPA.COVER)
 
 # Create hole on the canvas
-for y in range(10,30):
-    for x in range(5,20):
+for y in range(10, 30):
+    for x in range(5, 20):
         canvas.set_px(x, y, c0)

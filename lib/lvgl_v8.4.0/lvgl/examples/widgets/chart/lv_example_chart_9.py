@@ -1,5 +1,5 @@
-import display_driver
 import lvgl as lv
+
 
 def add_data(t):
     chart.set_next_value(ser, lv.rand(10, 90))
@@ -13,6 +13,7 @@ def add_data(t):
     a[(s + 3) % p] = lv.CHART_POINT.NONE
     chart.refresh()
 
+
 #
 # Circular line chart with gap
 #
@@ -24,7 +25,7 @@ chart.center()
 
 chart.set_point_count(30)
 ser = chart.add_series(lv.palette_main(lv.PALETTE.RED), lv.chart.AXIS.PRIMARY_Y)
-#Prefill with data
+# Prefill with data
 for i in range(0, 30):
     chart.set_next_value(ser, lv.rand(10, 90))
 

@@ -15,11 +15,12 @@ def event_cb(e):
             if obj.has_btn_ctrl(i, lv.btnmatrix.CTRL.CHECKED):
                 break
         if prev and i > 1:
-            i-=1
+            i -= 1
         elif next and i < 5:
-            i+=1
+            i += 1
 
         obj.set_btn_ctrl(i, lv.btnmatrix.CTRL.CHECKED)
+
 
 #
 # Make a button group
@@ -43,7 +44,7 @@ style_btn.set_border_color(lv.palette_main(lv.PALETTE.GREY))
 style_btn.set_border_side(lv.BORDER_SIDE.INTERNAL)
 style_btn.set_radius(0)
 
-map = [lv.SYMBOL.LEFT,"1","2", "3", "4", "5",lv.SYMBOL.RIGHT, ""]
+map = [lv.SYMBOL.LEFT, "1", "2", "3", "4", "5", lv.SYMBOL.RIGHT, ""]
 
 btnm = lv.btnmatrix(lv.scr_act())
 btnm.set_map(map)
@@ -61,4 +62,3 @@ btnm.set_one_checked(True)
 btnm.set_btn_ctrl(1, lv.btnmatrix.CTRL.CHECKED)
 
 btnm.center()
-

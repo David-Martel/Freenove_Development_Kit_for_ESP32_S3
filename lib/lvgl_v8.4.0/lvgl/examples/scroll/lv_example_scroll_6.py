@@ -1,5 +1,4 @@
 def scroll_event_cb(e):
-
     cont = e.get_target()
 
     cont_a = lv.area_t()
@@ -28,7 +27,7 @@ def scroll_event_cb(e):
             # Use Pythagoras theorem to get x from radius and y
             x_sqr = r * r - diff_y * diff_y
             res = lv.sqrt_res_t()
-            lv.sqrt(x_sqr, res, 0x8000)   # Use lvgl's built in sqrt root function
+            lv.sqrt(x_sqr, res, 0x8000)  # Use lvgl's built in sqrt root function
             x = r - res.i
 
         # Translate the item by the calculated X coordinate
@@ -37,6 +36,7 @@ def scroll_event_cb(e):
         # Use some opacity with larger translations
         opa = lv.map(x, 0, r, lv.OPA.TRANSP, lv.OPA.COVER)
         child.set_style_opa(lv.OPA.COVER - opa, 0)
+
 
 #
 # Translate the object as they scroll
@@ -64,5 +64,5 @@ for i in range(20):
     lv.event_send(cont, lv.EVENT.SCROLL, None)
 
     # Be sure the fist button is in the middle
-    #lv.obj.scroll_to_view(cont.get_child(0), lv.ANIM.OFF)
+    # lv.obj.scroll_to_view(cont.get_child(0), lv.ANIM.OFF)
     cont.get_child(0).scroll_to_view(lv.ANIM.OFF)

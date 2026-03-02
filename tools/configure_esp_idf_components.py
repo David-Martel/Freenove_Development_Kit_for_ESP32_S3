@@ -47,5 +47,5 @@ if not os.path.exists(manifest_file):
                 f.write(f"  {component_parts[0]}/{component_parts[1]}:\n")
             else:
                 f.write(f"  {component}:\n")
-            f.write(f'    version: "*"\n')
+            f.write('    version: "*"\n')
     print(f"Created component manifest file: {manifest_file}")

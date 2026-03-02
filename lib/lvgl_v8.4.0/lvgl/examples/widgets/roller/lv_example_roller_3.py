@@ -1,8 +1,8 @@
+
 import fs_driver
-import sys
 
-class Lv_Roller_3():
 
+class Lv_Roller_3:
     def __init__(self):
         self.mask_top_id = -1
         self.mask_bottom_id = -1
@@ -23,38 +23,47 @@ class Lv_Roller_3():
         roller1.set_style_pad_all(0, 0)
         roller1.set_style_bg_opa(lv.OPA.TRANSP, lv.PART.SELECTED)
 
-        #if LV_FONT_MONTSERRAT_22
+        # if LV_FONT_MONTSERRAT_22
         #    lv_obj_set_style_text_font(roller1, &lv_font_montserrat_22, LV_PART_SELECTED);
-        #endif
+        # endif
         try:
-            roller1.set_style_text_font(lv.font_montserrat_22,lv.PART.SELECTED)
+            roller1.set_style_text_font(lv.font_montserrat_22, lv.PART.SELECTED)
         except:
             fs_drv = lv.fs_drv_t()
-            fs_driver.fs_register(fs_drv, 'S')
-            print("montserrat-22 not enabled in lv_conf.h, dynamically loading the font")
-            font_montserrat_22 = lv.font_load("S:" + "../../assets/font/montserrat-22.fnt")
-            roller1.set_style_text_font(font_montserrat_22,lv.PART.SELECTED)
+            fs_driver.fs_register(fs_drv, "S")
+            print(
+                "montserrat-22 not enabled in lv_conf.h, dynamically loading the font"
+            )
+            font_montserrat_22 = lv.font_load(
+                "S:" + "../../assets/font/montserrat-22.fnt"
+            )
+            roller1.set_style_text_font(font_montserrat_22, lv.PART.SELECTED)
 
-        roller1.set_options("\n".join([
-            "January",
-            "February",
-            "March",
-            "April",
-            "May",
-            "June",
-            "July",
-            "August",
-            "September",
-            "October",
-            "November",
-            "December"]),lv.roller.MODE.NORMAL)
+        roller1.set_options(
+            "\n".join(
+                [
+                    "January",
+                    "February",
+                    "March",
+                    "April",
+                    "May",
+                    "June",
+                    "July",
+                    "August",
+                    "September",
+                    "October",
+                    "November",
+                    "December",
+                ]
+            ),
+            lv.roller.MODE.NORMAL,
+        )
 
         roller1.center()
         roller1.set_visible_row_count(3)
         roller1.add_event_cb(self.mask_event_cb, lv.EVENT.ALL, None)
 
-    def mask_event_cb(self,e):
-
+    def mask_event_cb(self, e):
         code = e.get_code()
         obj = e.get_target()
 
@@ -74,17 +83,23 @@ class Lv_Roller_3():
             rect_area.x1 = roller_coords.x1
             rect_area.x2 = roller_coords.x2
             rect_area.y1 = roller_coords.y1
-            rect_area.y2 = roller_coords.y1 + (obj.get_height() - font_h - line_space) // 2
+            rect_area.y2 = (
+                roller_coords.y1 + (obj.get_height() - font_h - line_space) // 2
+            )
 
             fade_mask_top = lv.draw_mask_fade_param_t()
-            fade_mask_top.init(rect_area, lv.OPA.TRANSP, rect_area.y1, lv.OPA.COVER, rect_area.y2)
-            self.mask_top_id = lv.draw_mask_add(fade_mask_top,None)
+            fade_mask_top.init(
+                rect_area, lv.OPA.TRANSP, rect_area.y1, lv.OPA.COVER, rect_area.y2
+            )
+            self.mask_top_id = lv.draw_mask_add(fade_mask_top, None)
 
             rect_area.y1 = rect_area.y2 + font_h + line_space - 1
             rect_area.y2 = roller_coords.y2
 
             fade_mask_bottom = lv.draw_mask_fade_param_t()
-            fade_mask_bottom.init(rect_area, lv.OPA.COVER, rect_area.y1, lv.OPA.TRANSP, rect_area.y2)
+            fade_mask_bottom.init(
+                rect_area, lv.OPA.COVER, rect_area.y1, lv.OPA.TRANSP, rect_area.y2
+            )
             self.mask_bottom_id = lv.draw_mask_add(fade_mask_bottom, None)
 
         elif code == lv.EVENT.DRAW_POST_END:
@@ -95,5 +110,6 @@ class Lv_Roller_3():
             lv.draw_mask_remove_id(self.mask_bottom_id)
             self.mask_top_id = -1
             self.mask_bottom_id = -1
+
 
 roller3 = Lv_Roller_3()

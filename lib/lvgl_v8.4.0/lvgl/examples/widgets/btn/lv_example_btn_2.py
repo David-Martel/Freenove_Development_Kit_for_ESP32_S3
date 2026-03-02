@@ -48,7 +48,7 @@ trans.init(props, lv.anim_t.path_linear, 300, 0, None)
 style_pr.set_transition(trans)
 
 btn1 = lv.btn(lv.scr_act())
-btn1.remove_style_all()                          # Remove the style coming from the theme
+btn1.remove_style_all()  # Remove the style coming from the theme
 btn1.add_style(style, 0)
 btn1.add_style(style_pr, lv.STATE.PRESSED)
 btn1.set_size(lv.SIZE.CONTENT, lv.SIZE.CONTENT)
@@ -57,4 +57,3 @@ btn1.center()
 label = lv.label(btn1)
 label.set_text("Button")
 label.center()
-

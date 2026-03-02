@@ -3,7 +3,12 @@
 #
 
 # Properties to transition
-props = [lv.STYLE.TRANSFORM_WIDTH, lv.STYLE.TRANSFORM_HEIGHT, lv.STYLE.TEXT_LETTER_SPACE, 0]
+props = [
+    lv.STYLE.TRANSFORM_WIDTH,
+    lv.STYLE.TRANSFORM_HEIGHT,
+    lv.STYLE.TEXT_LETTER_SPACE,
+    0,
+]
 
 # Transition descriptor when going back to the default state.
 # Add some delay to be sure the press transition is visible even if the press was very short*/
@@ -35,4 +40,3 @@ btn1.add_style(style_def, 0)
 
 label = lv.label(btn1)
 label.set_text("Gum")
-

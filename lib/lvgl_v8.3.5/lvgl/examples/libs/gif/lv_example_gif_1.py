@@ -1,17 +1,16 @@
 #!/opt/bin/lv_micropython -i
-import lvgl as lv
-import display_driver
 import fs_driver
+import lvgl as lv
 from img_bulb_gif import img_bulb_gif_map
 
 fs_drv = lv.fs_drv_t()
-fs_driver.fs_register(fs_drv, 'S')
+fs_driver.fs_register(fs_drv, "S")
 #
 # Open a GIF image from a file and a variable
 #
 img_bulb_gif = lv.img_dsc_t(
     {
-        "header": {"always_zero": 0, "w": 0, "h": 0,  "cf": lv.img.CF.RAW},
+        "header": {"always_zero": 0, "w": 0, "h": 0, "cf": lv.img.CF.RAW},
         "data_size": 0,
         "data": img_bulb_gif_map,
     }

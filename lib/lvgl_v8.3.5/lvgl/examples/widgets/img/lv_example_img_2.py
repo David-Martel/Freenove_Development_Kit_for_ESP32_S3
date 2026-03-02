@@ -1,7 +1,6 @@
 #!/opt/bin/lv_micropython -i
-import usys as sys
 import lvgl as lv
-import display_driver
+import usys as sys
 from imagetools import get_png_info, open_png
 
 # Register PNG image decoder
@@ -11,16 +10,14 @@ decoder.open_cb = open_png
 
 # Create an image from the png file
 try:
-    with open('../../assets/img_cogwheel_argb.png','rb') as f:
+    with open("../../assets/img_cogwheel_argb.png", "rb") as f:
         png_data = f.read()
 except:
     print("Could not find img_cogwheel_argb.png")
     sys.exit()
 
-img_cogwheel_argb = lv.img_dsc_t({
-  'data_size': len(png_data),
-  'data': png_data
-})
+img_cogwheel_argb = lv.img_dsc_t({"data_size": len(png_data), "data": png_data})
+
 
 def create_slider(color):
     slider = lv.slider(lv.scr_act())
@@ -31,12 +28,16 @@ def create_slider(color):
     slider.add_event_cb(slider_event_cb, lv.EVENT.VALUE_CHANGED, None)
     return slider
 
+
 def slider_event_cb(e):
     # Recolor the image based on the sliders' values
-    color  = lv.color_make(red_slider.get_value(), green_slider.get_value(), blue_slider.get_value())
+    color = lv.color_make(
+        red_slider.get_value(), green_slider.get_value(), blue_slider.get_value()
+    )
     intense = intense_slider.get_value()
     img1.set_style_img_recolor_opa(intense, 0)
     img1.set_style_img_recolor(color, 0)
+
 
 #
 # Demonstrate runtime image re-coloring
@@ -63,8 +64,3 @@ img1.set_src(img_cogwheel_argb)
 img1.align(lv.ALIGN.RIGHT_MID, -20, 0)
 
 lv.event_send(intense_slider, lv.EVENT.VALUE_CHANGED, None)
-
-
-
-
-

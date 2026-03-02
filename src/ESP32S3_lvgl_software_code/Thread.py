@@ -1,7 +1,8 @@
+import ctypes
+import inspect
 import threading
 import time
-import inspect
-import ctypes
+
 
 def _async_raise(tid, exctype):
     """raises the exception, performs cleanup if needed"""
@@ -23,7 +24,7 @@ def stop_thread(thread):
 
 def test():
     while True:
-        print('-------')
+        print("-------")
         time.sleep(1)
 
 

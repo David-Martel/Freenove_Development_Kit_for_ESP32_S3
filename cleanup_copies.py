@@ -2,7 +2,6 @@
 
 import hashlib
 import os
-from pathlib import Path
 
 PROJECT_ROOT = "c:/codedev/auricleinc/freenove/esp32s3"
 SRC_DIR = os.path.join(PROJECT_ROOT, "src")

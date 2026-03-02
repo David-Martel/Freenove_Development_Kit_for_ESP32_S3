@@ -7,16 +7,14 @@ decoder.open_cb = open_png
 
 # Create an image from the png file
 try:
-    with open('../../assets/img_star.png','rb') as f:
+    with open("../../assets/img_star.png", "rb") as f:
         png_data = f.read()
 except:
     print("Could not find star.png")
     sys.exit()
 
-img_star_argb = lv.img_dsc_t({
-  'data_size': len(png_data),
-  'data': png_data
-})
+img_star_argb = lv.img_dsc_t({"data_size": len(png_data), "data": png_data})
+
 
 def event_cb(e):
     code = e.get_code()
@@ -72,10 +70,10 @@ def event_cb(e):
 
                 dsc.draw_ctx.img(img_draw_dsc, a, img_star_argb)
 
+
 #
 # Add custom drawer to the button matrix to c
 #
 btnm = lv.btnmatrix(lv.scr_act())
 btnm.add_event_cb(event_cb, lv.EVENT.ALL, None)
 btnm.center()
-

@@ -1,5 +1,4 @@
 def draw_event_cb(e):
-
     obj = e.get_target()
 
     # Add the faded area before the lines are drawn
@@ -11,7 +10,9 @@ def draw_event_cb(e):
 
     # Add a line mask that keeps the area below the line
     line_mask_param = lv.draw_mask_line_param_t()
-    line_mask_param.points_init(dsc.p1.x, dsc.p1.y, dsc.p2.x, dsc.p2.y, lv.DRAW_MASK_LINE_SIDE.BOTTOM)
+    line_mask_param.points_init(
+        dsc.p1.x, dsc.p1.y, dsc.p2.x, dsc.p2.y, lv.DRAW_MASK_LINE_SIDE.BOTTOM
+    )
     # line_mask_id = line_mask_param.draw_mask_add(None)
     line_mask_id = lv.draw_mask_add(line_mask_param, None)
     # Add a fade effect: transparent bottom covering top
@@ -19,8 +20,10 @@ def draw_event_cb(e):
     fade_mask_param = lv.draw_mask_fade_param_t()
     coords = lv.area_t()
     obj.get_coords(coords)
-    fade_mask_param.init(coords, lv.OPA.COVER, coords.y1 + h // 8, lv.OPA.TRANSP,coords.y2)
-    fade_mask_id = lv.draw_mask_add(fade_mask_param,None)
+    fade_mask_param.init(
+        coords, lv.OPA.COVER, coords.y1 + h // 8, lv.OPA.TRANSP, coords.y2
+    )
+    fade_mask_id = lv.draw_mask_add(fade_mask_param, None)
 
     # Draw a rectangle that will be affected by the mask
     draw_rect_dsc = lv.draw_rect_dsc_t()
@@ -44,13 +47,14 @@ def draw_event_cb(e):
 
 def add_data(timer):
     # LV_UNUSED(timer);
-    cnt = 0;
+    cnt = 0
     chart1.set_next_value(ser1, lv.rand(20, 90))
 
     if cnt % 4 == 0:
         chart1.set_next_value(ser2, lv.rand(40, 60))
 
-    cnt +=1
+    cnt += 1
+
 
 #
 # Add a faded area effect to the line chart
@@ -60,7 +64,7 @@ def add_data(timer):
 chart1 = lv.chart(lv.scr_act())
 chart1.set_size(200, 150)
 chart1.center()
-chart1.set_type(lv.chart.TYPE.LINE)    # Show lines and points too
+chart1.set_type(lv.chart.TYPE.LINE)  # Show lines and points too
 
 chart1.add_event_cb(draw_event_cb, lv.EVENT.DRAW_PART_BEGIN, None)
 chart1.set_update_mode(lv.chart.UPDATE_MODE.CIRCULAR)

@@ -1,5 +1,6 @@
 btn_cnt = 1
 
+
 def float_btn_event_cb(e):
     global btn_cnt
     btn_cnt += 1
@@ -14,6 +15,7 @@ def float_btn_event_cb(e):
     label = lv.label(cont)
     label.set_text("Item {:d}".format(btn_cnt))
     menu.set_load_page_event(cont, sub_page)
+
 
 # Create a menu object
 menu = lv.menu(lv.scr_act())

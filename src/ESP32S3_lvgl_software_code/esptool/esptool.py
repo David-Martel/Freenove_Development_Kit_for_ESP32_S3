@@ -38,7 +38,10 @@ import zlib
 try:
     import serial
 except ImportError:
-    print("Pyserial is not installed for %s. Check the README for installation instructions." % (sys.executable))
+    print(
+        "Pyserial is not installed for %s. Check the README for installation instructions."
+        % (sys.executable)
+    )
     raise
 
 # check 'serial' is 'pyserial' and not 'serial' https://github.com/espressif/esptool/issues/269
@@ -56,10 +59,13 @@ except TypeError:
     pass  # __doc__ returns None for pyserial
 
 try:
-    import serial.tools.list_ports as list_ports
+    from serial.tools import list_ports
 except ImportError:
-    print("The installed version (%s) of pyserial appears to be too old for esptool.py (Python interpreter %s). "
-          "Check the README for installation instructions." % (sys.VERSION, sys.executable))
+    print(
+        "The installed version (%s) of pyserial appears to be too old for esptool.py (Python interpreter %s). "
+        "Check the README for installation instructions."
+        % (sys.VERSION, sys.executable)
+    )
     raise
 except Exception:
     if sys.platform == "darwin":
@@ -71,24 +77,26 @@ except Exception:
 
 __version__ = "3.2-dev"
 
-MAX_UINT32 = 0xffffffff
-MAX_UINT24 = 0xffffff
+MAX_UINT32 = 0xFFFFFFFF
+MAX_UINT24 = 0xFFFFFF
 
-DEFAULT_TIMEOUT = 3                   # timeout for most flash operations
-START_FLASH_TIMEOUT = 20              # timeout for starting flash (may perform erase)
-CHIP_ERASE_TIMEOUT = 120              # timeout for full chip erase
+DEFAULT_TIMEOUT = 3  # timeout for most flash operations
+START_FLASH_TIMEOUT = 20  # timeout for starting flash (may perform erase)
+CHIP_ERASE_TIMEOUT = 120  # timeout for full chip erase
 MAX_TIMEOUT = CHIP_ERASE_TIMEOUT * 2  # longest any command can run
-SYNC_TIMEOUT = 0.1                    # timeout for syncing with bootloader
-MD5_TIMEOUT_PER_MB = 8                # timeout (per megabyte) for calculating md5sum
-ERASE_REGION_TIMEOUT_PER_MB = 30      # timeout (per megabyte) for erasing a region
-ERASE_WRITE_TIMEOUT_PER_MB = 40       # timeout (per megabyte) for erasing and writing data
-MEM_END_ROM_TIMEOUT = 0.05            # special short timeout for ESP_MEM_END, as it may never respond
-DEFAULT_SERIAL_WRITE_TIMEOUT = 10     # timeout for serial port write
-DEFAULT_CONNECT_ATTEMPTS = 7          # default number of times to try connection
+SYNC_TIMEOUT = 0.1  # timeout for syncing with bootloader
+MD5_TIMEOUT_PER_MB = 8  # timeout (per megabyte) for calculating md5sum
+ERASE_REGION_TIMEOUT_PER_MB = 30  # timeout (per megabyte) for erasing a region
+ERASE_WRITE_TIMEOUT_PER_MB = 40  # timeout (per megabyte) for erasing and writing data
+MEM_END_ROM_TIMEOUT = (
+    0.05  # special short timeout for ESP_MEM_END, as it may never respond
+)
+DEFAULT_SERIAL_WRITE_TIMEOUT = 10  # timeout for serial port write
+DEFAULT_CONNECT_ATTEMPTS = 7  # default number of times to try connection
 
 
 def timeout_per_mb(seconds_per_mb, size_bytes):
-    """ Scales timeouts which are size-specific """
+    """Scales timeouts which are size-specific"""
     result = seconds_per_mb * (size_bytes / 1e6)
     if result < DEFAULT_TIMEOUT:
         return DEFAULT_TIMEOUT
@@ -97,26 +105,34 @@ def timeout_per_mb(seconds_per_mb, size_bytes):
 
 def _chip_to_rom_loader(chip):
     return {
-        'esp8266': ESP8266ROM,
-        'esp32': ESP32ROM,
-        'esp32s2': ESP32S2ROM,
-        'esp32s3beta2': ESP32S3BETA2ROM,
-        'esp32s3': ESP32S3ROM,
-        'esp32c3': ESP32C3ROM,
-        'esp32c6beta': ESP32C6BETAROM,
-        'esp32h2': ESP32H2ROM,
+        "esp8266": ESP8266ROM,
+        "esp32": ESP32ROM,
+        "esp32s2": ESP32S2ROM,
+        "esp32s3beta2": ESP32S3BETA2ROM,
+        "esp32s3": ESP32S3ROM,
+        "esp32c3": ESP32C3ROM,
+        "esp32c6beta": ESP32C6BETAROM,
+        "esp32h2": ESP32H2ROM,
     }[chip]
 
 
-def get_default_connected_device(serial_list, port, connect_attempts, initial_baud, chip='auto', trace=False,
-                                 before='default_reset'):
+def get_default_connected_device(
+    serial_list,
+    port,
+    connect_attempts,
+    initial_baud,
+    chip="auto",
+    trace=False,
+    before="default_reset",
+):
     _esp = None
     for each_port in reversed(serial_list):
         print("Serial port %s" % each_port)
         try:
-            if chip == 'auto':
-                _esp = ESPLoader.detect_chip(each_port, initial_baud, before, trace,
-                                             connect_attempts)
+            if chip == "auto":
+                _esp = ESPLoader.detect_chip(
+                    each_port, initial_baud, before, trace, connect_attempts
+                )
             else:
                 chip_class = _chip_to_rom_loader(chip)
                 _esp = chip_class(each_port, initial_baud, trace)
@@ -130,9 +146,17 @@ def get_default_connected_device(serial_list, port, connect_attempts, initial_ba
     return _esp
 
 
-DETECTED_FLASH_SIZES = {0x12: '256KB', 0x13: '512KB', 0x14: '1MB',
-                        0x15: '2MB', 0x16: '4MB', 0x17: '8MB',
-                        0x18: '16MB', 0x19: '32MB', 0x1a: '64MB'}
+DETECTED_FLASH_SIZES = {
+    0x12: "256KB",
+    0x13: "512KB",
+    0x14: "1MB",
+    0x15: "2MB",
+    0x16: "4MB",
+    0x17: "8MB",
+    0x18: "16MB",
+    0x19: "32MB",
+    0x1A: "64MB",
+}
 
 
 def check_supported_function(func, check_func):
@@ -145,28 +169,34 @@ def check_supported_function(func, check_func):
     software stub that runs on both. Not possible to do this cleanly
     via inheritance alone.
     """
+
     def inner(*args, **kwargs):
         obj = args[0]
         if check_func(obj):
             return func(*args, **kwargs)
         else:
             raise NotImplementedInROMError(obj, func)
+
     return inner
 
 
 def stub_function_only(func):
-    """ Attribute for a function only supported in the software stub loader """
+    """Attribute for a function only supported in the software stub loader"""
     return check_supported_function(func, lambda o: o.IS_STUB)
 
 
 def stub_and_esp32_function_only(func):
-    """ Attribute for a function only supported by software stubs or ESP32/32S2/32S3/32C3 ROM """
-    return check_supported_function(func, lambda o: o.IS_STUB or isinstance(o, ESP32ROM))
+    """Attribute for a function only supported by software stubs or ESP32/32S2/32S3/32C3 ROM"""
+    return check_supported_function(
+        func, lambda o: o.IS_STUB or isinstance(o, ESP32ROM)
+    )
 
 
 def esp32s3_or_newer_function_only(func):
-    """ Attribute for a function only supported by ESP32S3/32C3 ROM """
-    return check_supported_function(func, lambda o: isinstance(o, ESP32S3ROM) or isinstance(o, ESP32C3ROM))
+    """Attribute for a function only supported by ESP32S3/32C3 ROM"""
+    return check_supported_function(
+        func, lambda o: isinstance(o, ESP32S3ROM) or isinstance(o, ESP32C3ROM)
+    )
 
 
 PYTHON2 = sys.version_info[0] < 3  # True if on pre-Python 3
@@ -174,11 +204,14 @@ PYTHON2 = sys.version_info[0] < 3  # True if on pre-Python 3
 # Function to return nth byte of a bitstring
 # Different behaviour on Python 2 vs 3
 if PYTHON2:
+
     def byte(bitstr, index):
         return ord(bitstr[index])
 else:
+
     def byte(bitstr, index):
         return bitstr[index]
+
 
 # Provide a 'basestring' class on Python 3
 try:
@@ -188,7 +221,7 @@ except NameError:
 
 
 def print_overwrite(message, last_line=False):
-    """ Print a message, overwriting the currently printed line.
+    """Print a message, overwriting the currently printed line.
 
     If last_line is False, don't append a newline at the end (expecting another subsequent call will overwrite this one.)
 
@@ -197,13 +230,13 @@ def print_overwrite(message, last_line=False):
     If output is not a TTY (for example redirected a pipe), no overwriting happens and this function is the same as print().
     """
     if sys.stdout.isatty():
-        print("\r%s" % message, end='\n' if last_line else '')
+        print("\r%s" % message, end="\n" if last_line else "")
     else:
         print(message)
 
 
 def _mask_to_shift(mask):
-    """ Return the index of the least significant bit in the mask """
+    """Return the index of the least significant bit in the mask"""
     shift = 0
     while mask & 0x1 == 0:
         shift += 1
@@ -212,12 +245,12 @@ def _mask_to_shift(mask):
 
 
 def esp8266_function_only(func):
-    """ Attribute for a function only supported on ESP8266 """
+    """Attribute for a function only supported on ESP8266"""
     return check_supported_function(func, lambda o: o.CHIP_NAME == "ESP8266")
 
 
 class ESPLoader(object):
-    """ Base class providing access to ESP ROM & software stub bootloaders.
+    """Base class providing access to ESP ROM & software stub bootloaders.
     Subclasses provide ESP8266 & ESP32 specific functionality.
 
     Don't instantiate this base class directly, either instantiate a subclass or
@@ -225,6 +258,7 @@ class ESPLoader(object):
     appropriate subclass instance.
 
     """
+
     CHIP_NAME = "Espressif device"
     IS_STUB = False
 
@@ -234,24 +268,24 @@ class ESPLoader(object):
 
     # Commands supported by ESP8266 ROM bootloader
     ESP_FLASH_BEGIN = 0x02
-    ESP_FLASH_DATA  = 0x03
-    ESP_FLASH_END   = 0x04
-    ESP_MEM_BEGIN   = 0x05
-    ESP_MEM_END     = 0x06
-    ESP_MEM_DATA    = 0x07
-    ESP_SYNC        = 0x08
-    ESP_WRITE_REG   = 0x09
-    ESP_READ_REG    = 0x0a
+    ESP_FLASH_DATA = 0x03
+    ESP_FLASH_END = 0x04
+    ESP_MEM_BEGIN = 0x05
+    ESP_MEM_END = 0x06
+    ESP_MEM_DATA = 0x07
+    ESP_SYNC = 0x08
+    ESP_WRITE_REG = 0x09
+    ESP_READ_REG = 0x0A
 
     # Some comands supported by ESP32 ROM bootloader (or -8266 w/ stub)
     ESP_SPI_SET_PARAMS = 0x0B
-    ESP_SPI_ATTACH     = 0x0D
-    ESP_READ_FLASH_SLOW  = 0x0e  # ROM only, much slower than the stub flash read
+    ESP_SPI_ATTACH = 0x0D
+    ESP_READ_FLASH_SLOW = 0x0E  # ROM only, much slower than the stub flash read
     ESP_CHANGE_BAUDRATE = 0x0F
     ESP_FLASH_DEFL_BEGIN = 0x10
-    ESP_FLASH_DEFL_DATA  = 0x11
-    ESP_FLASH_DEFL_END   = 0x12
-    ESP_SPI_FLASH_MD5    = 0x13
+    ESP_FLASH_DEFL_DATA = 0x11
+    ESP_FLASH_DEFL_END = 0x12
+    ESP_SPI_FLASH_MD5 = 0x13
 
     # Commands supported by ESP32-S2/S3/C3/C6 ROM bootloader only
     ESP_GET_SECURITY_INFO = 0x14
@@ -266,28 +300,30 @@ class ESPLoader(object):
     ESP_FLASH_ENCRYPT_DATA = 0xD4
 
     # Response code(s) sent by ROM
-    ROM_INVALID_RECV_MSG = 0x05   # response if an invalid message is received
+    ROM_INVALID_RECV_MSG = 0x05  # response if an invalid message is received
 
     # Maximum block sized for RAM and Flash writes, respectively.
-    ESP_RAM_BLOCK   = 0x1800
+    ESP_RAM_BLOCK = 0x1800
 
     FLASH_WRITE_SIZE = 0x400
 
     # Default baudrate. The ROM auto-bauds, so we can use more or less whatever we want.
-    ESP_ROM_BAUD    = 115200
+    ESP_ROM_BAUD = 115200
 
     # First byte of the application image
-    ESP_IMAGE_MAGIC = 0xe9
+    ESP_IMAGE_MAGIC = 0xE9
 
     # Initial state for the checksum routine
-    ESP_CHECKSUM_MAGIC = 0xef
+    ESP_CHECKSUM_MAGIC = 0xEF
 
     # Flash sector size, minimum unit of erase.
     FLASH_SECTOR_SIZE = 0x1000
 
     UART_DATE_REG_ADDR = 0x60000078
 
-    CHIP_DETECT_MAGIC_REG_ADDR = 0x40001000  # This ROM address has a different value on each chip model
+    CHIP_DETECT_MAGIC_REG_ADDR = (
+        0x40001000  # This ROM address has a different value on each chip model
+    )
 
     UART_CLKDIV_MASK = 0xFFFFF
 
@@ -349,12 +385,20 @@ class ESPLoader(object):
         try:
             self._port.baudrate = baud
         except IOError:
-            raise FatalError("Failed to set baud rate %d. The driver may not support this rate." % baud)
+            raise FatalError(
+                "Failed to set baud rate %d. The driver may not support this rate."
+                % baud
+            )
 
     @staticmethod
-    def detect_chip(port=DEFAULT_PORT, baud=ESP_ROM_BAUD, connect_mode='default_reset', trace_enabled=False,
-                    connect_attempts=DEFAULT_CONNECT_ATTEMPTS):
-        """ Use serial access to detect the chip type.
+    def detect_chip(
+        port=DEFAULT_PORT,
+        baud=ESP_ROM_BAUD,
+        connect_mode="default_reset",
+        trace_enabled=False,
+        connect_attempts=DEFAULT_CONNECT_ATTEMPTS,
+    ):
+        """Use serial access to detect the chip type.
 
         First, get_security_info command is sent to detect the ID of the chip
         (supported only by ESP32-C3 and later, works even in the Secure Download Mode).
@@ -369,12 +413,22 @@ class ESPLoader(object):
         detect_port = ESPLoader(port, baud, trace_enabled=trace_enabled)
         detect_port.connect(connect_mode, connect_attempts, detecting=True)
         try:
-            print('Detecting chip type...', end='')
-            res = detect_port.check_command('get security info', ESPLoader.ESP_GET_SECURITY_INFO, b'')
-            res = struct.unpack("<IBBBBBBBBI", res[:16])  # 4b flags, 1b flash_crypt_cnt, 7*1b key_purposes, 4b chip_id
+            print("Detecting chip type...", end="")
+            res = detect_port.check_command(
+                "get security info", ESPLoader.ESP_GET_SECURITY_INFO, b""
+            )
+            res = struct.unpack(
+                "<IBBBBBBBBI", res[:16]
+            )  # 4b flags, 1b flash_crypt_cnt, 7*1b key_purposes, 4b chip_id
             chip_id = res[9]  # 2/4 status bytes invariant
 
-            for cls in [ESP32S3BETA2ROM, ESP32S3ROM, ESP32C3ROM, ESP32C6BETAROM, ESP32H2ROM]:
+            for cls in [
+                ESP32S3BETA2ROM,
+                ESP32S3ROM,
+                ESP32C3ROM,
+                ESP32C6BETAROM,
+                ESP32H2ROM,
+            ]:
                 if chip_id == cls.IMAGE_CHIP_ID:
                     inst = cls(detect_port._port, baud, trace_enabled=trace_enabled)
                     inst._post_connect()
@@ -382,38 +436,60 @@ class ESPLoader(object):
             # UnsupportedCmdErr: ESP8266, ESP32 ROM | struct.err: ESP32S2 | FatalErr: ESP8266, ESP32 STUB
             print(" Unsupported detection protocol, switching and trying again...")
             try:
-                detect_port.connect(connect_mode, connect_attempts, detecting=True, warnings=False)  # Need to connect again
-                print('Detecting chip type...', end='')
+                detect_port.connect(
+                    connect_mode, connect_attempts, detecting=True, warnings=False
+                )  # Need to connect again
+                print("Detecting chip type...", end="")
                 sys.stdout.flush()
-                chip_magic_value = detect_port.read_reg(ESPLoader.CHIP_DETECT_MAGIC_REG_ADDR)
+                chip_magic_value = detect_port.read_reg(
+                    ESPLoader.CHIP_DETECT_MAGIC_REG_ADDR
+                )
 
-                for cls in [ESP8266ROM, ESP32ROM, ESP32S2ROM, ESP32S3BETA2ROM, ESP32S3ROM, ESP32C3ROM, ESP32C6BETAROM, ESP32H2ROM]:
+                for cls in [
+                    ESP8266ROM,
+                    ESP32ROM,
+                    ESP32S2ROM,
+                    ESP32S3BETA2ROM,
+                    ESP32S3ROM,
+                    ESP32C3ROM,
+                    ESP32C6BETAROM,
+                    ESP32H2ROM,
+                ]:
                     if chip_magic_value in cls.CHIP_DETECT_MAGIC_VALUE:
                         inst = cls(detect_port._port, baud, trace_enabled=trace_enabled)
                         inst._post_connect()
                         inst.check_chip_id()
             except UnsupportedCommandError:
-                raise FatalError("Unsupported Command Error received. Probably this means Secure Download Mode is enabled, "
-                                 "autodetection will not work. Need to manually specify the chip.")
+                raise FatalError(
+                    "Unsupported Command Error received. Probably this means Secure Download Mode is enabled, "
+                    "autodetection will not work. Need to manually specify the chip."
+                )
         finally:
             if inst is not None:
-                print(' %s' % inst.CHIP_NAME, end='')
+                print(" %s" % inst.CHIP_NAME, end="")
                 if detect_port.sync_stub_detected:
                     inst = inst.STUB_CLASS(inst)
                     inst.sync_stub_detected = True
-                print('')  # end line
+                print("")  # end line
                 return inst
-        raise FatalError("Unexpected CHIP magic value 0x%08x. Failed to autodetect chip type." % (chip_magic_value))
+        raise FatalError(
+            "Unexpected CHIP magic value 0x%08x. Failed to autodetect chip type."
+            % (chip_magic_value)
+        )
 
     """ Read a SLIP packet from the serial port """
+
     def read(self):
         return next(self._slip_reader)
 
     """ Write bytes to the serial port while performing SLIP escaping """
+
     def write(self, packet):
-        buf = b'\xc0' \
-              + (packet.replace(b'\xdb', b'\xdb\xdd').replace(b'\xc0', b'\xdb\xdc')) \
-              + b'\xc0'
+        buf = (
+            b"\xc0"
+            + (packet.replace(b"\xdb", b"\xdb\xdd").replace(b"\xc0", b"\xdb\xdc"))
+            + b"\xc0"
+        )
         self.trace("Write %d bytes: %s", len(buf), HexFormatter(buf))
         self._port.write(buf)
 
@@ -421,7 +497,6 @@ class ESPLoader(object):
         if self._trace_enabled:
             now = time.time()
             try:
-
                 delta = now - self._last_trace
             except AttributeError:
                 delta = 0.0
@@ -430,6 +505,7 @@ class ESPLoader(object):
             print(prefix + (message % format_args))
 
     """ Calculate checksum of a blob, as it is defined by the ROM """
+
     @staticmethod
     def checksum(data, state=ESP_CHECKSUM_MAGIC):
         for b in data:
@@ -441,7 +517,10 @@ class ESPLoader(object):
         return state
 
     """ Send a request and read the response """
-    def command(self, op=None, data=b"", chk=0, wait_response=True, timeout=DEFAULT_TIMEOUT):
+
+    def command(
+        self, op=None, data=b"", chk=0, wait_response=True, timeout=DEFAULT_TIMEOUT
+    ):
         saved_timeout = self._port.timeout
         new_timeout = min(timeout, MAX_TIMEOUT)
         if new_timeout != saved_timeout:
@@ -449,9 +528,15 @@ class ESPLoader(object):
 
         try:
             if op is not None:
-                self.trace("command op=0x%02x data len=%s wait_response=%d timeout=%.3f data=%s",
-                           op, len(data), 1 if wait_response else 0, timeout, HexFormatter(data))
-                pkt = struct.pack(b'<BBHI', 0x00, op, len(data), chk) + data
+                self.trace(
+                    "command op=0x%02x data len=%s wait_response=%d timeout=%.3f data=%s",
+                    op,
+                    len(data),
+                    1 if wait_response else 0,
+                    timeout,
+                    HexFormatter(data),
+                )
+                pkt = struct.pack(b"<BBHI", 0x00, op, len(data), chk) + data
                 self.write(pkt)
 
             if not wait_response:
@@ -465,7 +550,7 @@ class ESPLoader(object):
                 p = self.read()
                 if len(p) < 8:
                     continue
-                (resp, op_ret, len_ret, val) = struct.unpack('<BBHI', p[:8])
+                (resp, op_ret, len_ret, val) = struct.unpack("<BBHI", p[:8])
                 if resp != 1:
                     continue
                 data = p[8:]
@@ -482,7 +567,9 @@ class ESPLoader(object):
 
         raise FatalError("Response doesn't match request")
 
-    def check_command(self, op_description, op=None, data=b'', chk=0, timeout=DEFAULT_TIMEOUT):
+    def check_command(
+        self, op_description, op=None, data=b"", chk=0, timeout=DEFAULT_TIMEOUT
+    ):
         """
         Execute a command with 'command', check the result code and throw an appropriate
         FatalError if it fails.
@@ -495,16 +582,19 @@ class ESPLoader(object):
 
         # the status bytes are the last 2/4 bytes in the data (depending on chip)
         if len(data) < self.STATUS_BYTES_LENGTH:
-            raise FatalError("Failed to %s. Only got %d byte status response." % (op_description, len(data)))
-        status_bytes = data[-self.STATUS_BYTES_LENGTH:]
+            raise FatalError(
+                "Failed to %s. Only got %d byte status response."
+                % (op_description, len(data))
+            )
+        status_bytes = data[-self.STATUS_BYTES_LENGTH :]
         # we only care if the first one is non-zero. If it is, the second byte is a reason.
         if byte(status_bytes, 0) != 0:
-            raise FatalError.WithResult('Failed to %s' % op_description, status_bytes)
+            raise FatalError.WithResult("Failed to %s" % op_description, status_bytes)
 
         # if we had more data than just the status bytes, return it as the result
         # (this is used by the md5sum command, maybe other commands?)
         if len(data) > self.STATUS_BYTES_LENGTH:
-            return data[:-self.STATUS_BYTES_LENGTH]
+            return data[: -self.STATUS_BYTES_LENGTH]
         else:  # otherwise, just return the 'val' field which comes from the reply header (this is used by read_reg)
             return val
 
@@ -513,8 +603,9 @@ class ESPLoader(object):
         self._slip_reader = slip_reader(self._port, self.trace)
 
     def sync(self):
-        val, _ = self.command(self.ESP_SYNC, b'\x07\x07\x12\x20' + 32 * b'\x55',
-                              timeout=SYNC_TIMEOUT)
+        val, _ = self.command(
+            self.ESP_SYNC, b"\x07\x07\x12\x20" + 32 * b"\x55", timeout=SYNC_TIMEOUT
+        )
 
         # ROM bootloaders send some non-zero "val" response. The flasher stub sends 0. If we receive 0 then it
         # probably indicates that the chip wasn't or couldn't be reseted properly and esptool is talking to the
@@ -537,13 +628,17 @@ class ESPLoader(object):
 
     def _get_pid(self):
         if list_ports is None:
-            print("\nListing all serial ports is currently not available. Can't get device PID.")
+            print(
+                "\nListing all serial ports is currently not available. Can't get device PID."
+            )
             return
         active_port = self._port.port
 
         # Pyserial only identifies regular ports, URL handlers are not supported
         if not active_port.startswith(("COM", "/dev/")):
-            print("\nDevice PID identification is only supported on COM and /dev/ serial ports.")
+            print(
+                "\nDevice PID identification is only supported on COM and /dev/ serial ports."
+            )
             return
         # Return the real path if the active port is a symlink
         if active_port.startswith("/dev/") and os.path.islink(active_port):
@@ -556,11 +651,14 @@ class ESPLoader(object):
         for p in ports:
             if p.device in active_port:
                 return p.pid
-        print("\nFailed to get PID of a device on {}, using standard reset sequence.".format(active_port))
+        print(
+            "\nFailed to get PID of a device on {}, using standard reset sequence.".format(
+                active_port
+            )
+        )
 
     def bootloader_reset(self, usb_jtag_serial=False, extra_delay=False):
-        """ Issue a reset-to-bootloader, with USB-JTAG-Serial custom reset sequence option
-        """
+        """Issue a reset-to-bootloader, with USB-JTAG-Serial custom reset sequence option"""
         # RTS = either CH_PD/EN or nRESET (both active low = chip in reset)
         # DTR = GPIO0 (active low = boot to flasher)
         #
@@ -575,27 +673,40 @@ class ESPLoader(object):
             self._setDTR(True)  # Set IO0
             self._setRTS(False)
             time.sleep(0.1)
-            self._setRTS(True)  # Reset. Note dtr/rts calls inverted so we go through (1,1) instead of (0,0)
+            self._setRTS(
+                True
+            )  # Reset. Note dtr/rts calls inverted so we go through (1,1) instead of (0,0)
             self._setDTR(False)
-            self._setRTS(True)  # Extra RTS set for RTS as Windows only propagates DTR on RTS setting
+            self._setRTS(
+                True
+            )  # Extra RTS set for RTS as Windows only propagates DTR on RTS setting
             time.sleep(0.1)
             self._setDTR(False)
             self._setRTS(False)
         else:
             # This fpga delay is for Espressif internal use
-            fpga_delay = True if self.FPGA_SLOW_BOOT and os.environ.get("ESPTOOL_ENV_FPGA", "").strip() == "1" else False
-            delay = 7 if fpga_delay else 0.5 if extra_delay else 0.05  # 0.5 needed for ESP32 rev0 and rev1
+            fpga_delay = (
+                True
+                if self.FPGA_SLOW_BOOT
+                and os.environ.get("ESPTOOL_ENV_FPGA", "").strip() == "1"
+                else False
+            )
+            delay = (
+                7 if fpga_delay else 0.5 if extra_delay else 0.05
+            )  # 0.5 needed for ESP32 rev0 and rev1
 
             self._setDTR(False)  # IO0=HIGH
-            self._setRTS(True)   # EN=LOW, chip in reset
+            self._setRTS(True)  # EN=LOW, chip in reset
             time.sleep(0.1)
-            self._setDTR(True)   # IO0=LOW
+            self._setDTR(True)  # IO0=LOW
             self._setRTS(False)  # EN=HIGH, chip out of reset
             time.sleep(delay)
             self._setDTR(False)  # IO0=HIGH, done
 
-    def _connect_attempt(self, mode='default_reset', usb_jtag_serial=False, extra_delay=False):
-        """ A single connection attempt """
+    def _connect_attempt(
+        self, mode="default_reset", usb_jtag_serial=False, extra_delay=False
+    ):
+        """A single connection attempt"""
         last_error = None
         boot_log_detected = False
         download_mode = False
@@ -605,14 +716,16 @@ class ESPLoader(object):
         if mode == "no_reset_no_sync":
             return last_error
 
-        if mode != 'no_reset':
+        if mode != "no_reset":
             self._port.flushInput()  # Empty serial buffer to isolate boot log
             self.bootloader_reset(usb_jtag_serial, extra_delay)
 
             # Detect the ROM boot log and check actual boot mode (ESP32 and later only)
             waiting = self._port.inWaiting()
             read_bytes = self._port.read(waiting)
-            data = re.search(b'boot:(0x[0-9a-fA-F]+)(.*waiting for download)?', read_bytes, re.DOTALL)
+            data = re.search(
+                b"boot:(0x[0-9a-fA-F]+)(.*waiting for download)?", read_bytes, re.DOTALL
+            )
             if data is not None:
                 boot_log_detected = True
                 boot_mode = data.group(1)
@@ -625,47 +738,70 @@ class ESPLoader(object):
                 self.sync()
                 return None
             except FatalError as e:
-                print('.', end='')
+                print(".", end="")
                 sys.stdout.flush()
                 time.sleep(0.05)
                 last_error = e
 
         if boot_log_detected:
-            last_error = FatalError("Wrong boot mode detected ({})! The chip needs to be in download mode.".format(boot_mode.decode("utf-8")))
+            last_error = FatalError(
+                "Wrong boot mode detected ({})! The chip needs to be in download mode.".format(
+                    boot_mode.decode("utf-8")
+                )
+            )
             if download_mode:
-                last_error = FatalError("Download mode successfully detected, but getting no sync reply: The serial TX path seems to be down.")
+                last_error = FatalError(
+                    "Download mode successfully detected, but getting no sync reply: The serial TX path seems to be down."
+                )
         return last_error
 
     def get_memory_region(self, name):
-        """ Returns a tuple of (start, end) for the memory map entry with the given name, or None if it doesn't exist
-        """
+        """Returns a tuple of (start, end) for the memory map entry with the given name, or None if it doesn't exist"""
         try:
             return [(start, end) for (start, end, n) in self.MEMORY_MAP if n == name][0]
         except IndexError:
             return None
 
-    def connect(self, mode='default_reset', attempts=DEFAULT_CONNECT_ATTEMPTS, detecting=False, warnings=True):
-        """ Try connecting repeatedly until successful, or giving up """
-        if warnings and mode in ['no_reset', 'no_reset_no_sync']:
-            print('WARNING: Pre-connection option "{}" was selected.'.format(mode),
-                  'Connection may fail if the chip is not in bootloader or flasher stub mode.')
-        print('Connecting...', end='')
+    def connect(
+        self,
+        mode="default_reset",
+        attempts=DEFAULT_CONNECT_ATTEMPTS,
+        detecting=False,
+        warnings=True,
+    ):
+        """Try connecting repeatedly until successful, or giving up"""
+        if warnings and mode in ["no_reset", "no_reset_no_sync"]:
+            print(
+                'WARNING: Pre-connection option "{}" was selected.'.format(mode),
+                "Connection may fail if the chip is not in bootloader or flasher stub mode.",
+            )
+        print("Connecting...", end="")
         sys.stdout.flush()
         last_error = None
 
-        usb_jtag_serial = (mode == 'usb_reset') or (self._get_pid() == self.USB_JTAG_SERIAL_PID)
+        usb_jtag_serial = (mode == "usb_reset") or (
+            self._get_pid() == self.USB_JTAG_SERIAL_PID
+        )
 
         try:
-            for _, extra_delay in zip(range(attempts) if attempts > 0 else itertools.count(), itertools.cycle((False, True))):
-                last_error = self._connect_attempt(mode=mode, usb_jtag_serial=usb_jtag_serial, extra_delay=extra_delay)
+            for _, extra_delay in zip(
+                range(attempts) if attempts > 0 else itertools.count(),
+                itertools.cycle((False, True)),
+            ):
+                last_error = self._connect_attempt(
+                    mode=mode, usb_jtag_serial=usb_jtag_serial, extra_delay=extra_delay
+                )
                 if last_error is None:
                     break
         finally:
-            print('')  # end 'Connecting...' line
+            print("")  # end 'Connecting...' line
 
         if last_error is not None:
-            raise FatalError('Failed to connect to %s: %s'
-                             '\nFor troubleshooting steps visit: https://github.com/espressif/esptool#troubleshooting' % (self.CHIP_NAME, last_error))
+            raise FatalError(
+                "Failed to connect to %s: %s"
+                "\nFor troubleshooting steps visit: https://github.com/espressif/esptool#troubleshooting"
+                % (self.CHIP_NAME, last_error)
+            )
 
         if not detecting:
             try:
@@ -673,15 +809,31 @@ class ESPLoader(object):
                 chip_magic_value = self.read_reg(ESPLoader.CHIP_DETECT_MAGIC_REG_ADDR)
                 if chip_magic_value not in self.CHIP_DETECT_MAGIC_VALUE:
                     actually = None
-                    for cls in [ESP8266ROM, ESP32ROM, ESP32S2ROM, ESP32S3BETA2ROM, ESP32S3ROM, ESP32C3ROM, ESP32H2ROM]:
+                    for cls in [
+                        ESP8266ROM,
+                        ESP32ROM,
+                        ESP32S2ROM,
+                        ESP32S3BETA2ROM,
+                        ESP32S3ROM,
+                        ESP32C3ROM,
+                        ESP32H2ROM,
+                    ]:
                         if chip_magic_value in cls.CHIP_DETECT_MAGIC_VALUE:
                             actually = cls
                             break
                     if warnings and actually is None:
-                        print(("WARNING: This chip doesn't appear to be a %s (chip magic value 0x%08x). "
-                               "Probably it is unsupported by this version of esptool.") % (self.CHIP_NAME, chip_magic_value))
+                        print(
+                            (
+                                "WARNING: This chip doesn't appear to be a %s (chip magic value 0x%08x). "
+                                "Probably it is unsupported by this version of esptool."
+                            )
+                            % (self.CHIP_NAME, chip_magic_value)
+                        )
                     else:
-                        raise FatalError("This chip is %s not %s. Wrong --chip argument?" % (actually.CHIP_NAME, self.CHIP_NAME))
+                        raise FatalError(
+                            "This chip is %s not %s. Wrong --chip argument?"
+                            % (actually.CHIP_NAME, self.CHIP_NAME)
+                        )
             except UnsupportedCommandError:
                 self.secure_download_mode = True
             self._post_connect()
@@ -695,26 +847,33 @@ class ESPLoader(object):
         pass
 
     def read_reg(self, addr, timeout=DEFAULT_TIMEOUT):
-        """ Read memory address in target """
+        """Read memory address in target"""
         # we don't call check_command here because read_reg() function is called
         # when detecting chip type, and the way we check for success (STATUS_BYTES_LENGTH) is different
         # for different chip types (!)
-        val, data = self.command(self.ESP_READ_REG, struct.pack('<I', addr), timeout=timeout)
+        val, data = self.command(
+            self.ESP_READ_REG, struct.pack("<I", addr), timeout=timeout
+        )
         if byte(data, 0) != 0:
-            raise FatalError.WithResult("Failed to read register address %08x" % addr, data)
+            raise FatalError.WithResult(
+                "Failed to read register address %08x" % addr, data
+            )
         return val
 
     """ Write to memory address in target """
+
     def write_reg(self, addr, value, mask=0xFFFFFFFF, delay_us=0, delay_after_us=0):
-        command = struct.pack('<IIII', addr, value, mask, delay_us)
+        command = struct.pack("<IIII", addr, value, mask, delay_us)
         if delay_after_us > 0:
             # add a dummy write to a date register as an excuse to have a delay
-            command += struct.pack('<IIII', self.UART_DATE_REG_ADDR, 0, 0, delay_after_us)
+            command += struct.pack(
+                "<IIII", self.UART_DATE_REG_ADDR, 0, 0, delay_after_us
+            )
 
         return self.check_command("write target memory", self.ESP_WRITE_REG, command)
 
     def update_reg(self, addr, mask, new_val):
-        """ Update register at 'addr', replace the bits masked out by 'mask'
+        """Update register at 'addr', replace the bits masked out by 'mask'
         with new_val. new_val is shifted left to match the LSB of 'mask'
 
         Returns just-written value of register.
@@ -728,39 +887,58 @@ class ESPLoader(object):
         return val
 
     """ Start downloading an application image to RAM """
+
     def mem_begin(self, size, blocks, blocksize, offset):
-        if self.IS_STUB:  # check we're not going to overwrite a running stub with this data
+        if (
+            self.IS_STUB
+        ):  # check we're not going to overwrite a running stub with this data
             stub = self.STUB_CODE
             load_start = offset
             load_end = offset + size
-            for (start, end) in [(stub["data_start"], stub["data_start"] + len(stub["data"])),
-                                 (stub["text_start"], stub["text_start"] + len(stub["text"]))]:
+            for start, end in [
+                (stub["data_start"], stub["data_start"] + len(stub["data"])),
+                (stub["text_start"], stub["text_start"] + len(stub["text"])),
+            ]:
                 if load_start < end and load_end > start:
-                    raise FatalError(("Software loader is resident at 0x%08x-0x%08x. "
-                                      "Can't load binary at overlapping address range 0x%08x-0x%08x. "
-                                      "Either change binary loading address, or use the --no-stub "
-                                      "option to disable the software loader.") % (start, end, load_start, load_end))
+                    raise FatalError(
+                        (
+                            "Software loader is resident at 0x%08x-0x%08x. "
+                            "Can't load binary at overlapping address range 0x%08x-0x%08x. "
+                            "Either change binary loading address, or use the --no-stub "
+                            "option to disable the software loader."
+                        )
+                        % (start, end, load_start, load_end)
+                    )
 
-        return self.check_command("enter RAM download mode", self.ESP_MEM_BEGIN,
-                                  struct.pack('<IIII', size, blocks, blocksize, offset))
+        return self.check_command(
+            "enter RAM download mode",
+            self.ESP_MEM_BEGIN,
+            struct.pack("<IIII", size, blocks, blocksize, offset),
+        )
 
     """ Send a block of an image to RAM """
+
     def mem_block(self, data, seq):
-        return self.check_command("write to target RAM", self.ESP_MEM_DATA,
-                                  struct.pack('<IIII', len(data), seq, 0, 0) + data,
-                                  self.checksum(data))
+        return self.check_command(
+            "write to target RAM",
+            self.ESP_MEM_DATA,
+            struct.pack("<IIII", len(data), seq, 0, 0) + data,
+            self.checksum(data),
+        )
 
     """ Leave download mode and run the application """
+
     def mem_finish(self, entrypoint=0):
         # Sending ESP_MEM_END usually sends a correct response back, however sometimes
         # (with ROM loader) the executed code may reset the UART or change the baud rate
         # before the transmit FIFO is empty. So in these cases we set a short timeout and
         # ignore errors.
         timeout = DEFAULT_TIMEOUT if self.IS_STUB else MEM_END_ROM_TIMEOUT
-        data = struct.pack('<II', int(entrypoint == 0), entrypoint)
+        data = struct.pack("<II", int(entrypoint == 0), entrypoint)
         try:
-            return self.check_command("leave RAM download mode", self.ESP_MEM_END,
-                                      data=data, timeout=timeout)
+            return self.check_command(
+                "leave RAM download mode", self.ESP_MEM_END, data=data, timeout=timeout
+            )
         except FatalError:
             if self.IS_STUB:
                 raise
@@ -770,6 +948,7 @@ class ESPLoader(object):
 
     Returns number of blocks (of size self.FLASH_WRITE_SIZE) to write.
     """
+
     def flash_begin(self, size, offset, begin_rom_encrypted=False):
         num_blocks = (size + self.FLASH_WRITE_SIZE - 1) // self.FLASH_WRITE_SIZE
         erase_size = self.get_erase_size(offset, size)
@@ -778,57 +957,84 @@ class ESPLoader(object):
         if self.IS_STUB:
             timeout = DEFAULT_TIMEOUT
         else:
-            timeout = timeout_per_mb(ERASE_REGION_TIMEOUT_PER_MB, size)  # ROM performs the erase up front
+            timeout = timeout_per_mb(
+                ERASE_REGION_TIMEOUT_PER_MB, size
+            )  # ROM performs the erase up front
 
-        params = struct.pack('<IIII', erase_size, num_blocks, self.FLASH_WRITE_SIZE, offset)
-        if isinstance(self, (ESP32S2ROM, ESP32S3BETA2ROM, ESP32S3ROM, ESP32C3ROM, ESP32C6BETAROM, ESP32H2ROM)) and not self.IS_STUB:
-            params += struct.pack('<I', 1 if begin_rom_encrypted else 0)
-        self.check_command("enter Flash download mode", self.ESP_FLASH_BEGIN,
-                           params, timeout=timeout)
+        params = struct.pack(
+            "<IIII", erase_size, num_blocks, self.FLASH_WRITE_SIZE, offset
+        )
+        if (
+            isinstance(
+                self,
+                (
+                    ESP32S2ROM,
+                    ESP32S3BETA2ROM,
+                    ESP32S3ROM,
+                    ESP32C3ROM,
+                    ESP32C6BETAROM,
+                    ESP32H2ROM,
+                ),
+            )
+            and not self.IS_STUB
+        ):
+            params += struct.pack("<I", 1 if begin_rom_encrypted else 0)
+        self.check_command(
+            "enter Flash download mode", self.ESP_FLASH_BEGIN, params, timeout=timeout
+        )
         if size != 0 and not self.IS_STUB:
             print("Took %.2fs to erase flash block" % (time.time() - t))
         return num_blocks
 
     """ Write block to flash """
+
     def flash_block(self, data, seq, timeout=DEFAULT_TIMEOUT):
-        self.check_command("write to target Flash after seq %d" % seq,
-                           self.ESP_FLASH_DATA,
-                           struct.pack('<IIII', len(data), seq, 0, 0) + data,
-                           self.checksum(data),
-                           timeout=timeout)
+        self.check_command(
+            "write to target Flash after seq %d" % seq,
+            self.ESP_FLASH_DATA,
+            struct.pack("<IIII", len(data), seq, 0, 0) + data,
+            self.checksum(data),
+            timeout=timeout,
+        )
 
     """ Encrypt before writing to flash """
+
     def flash_encrypt_block(self, data, seq, timeout=DEFAULT_TIMEOUT):
         if isinstance(self, (ESP32S2ROM, ESP32C3ROM, ESP32H2ROM)) and not self.IS_STUB:
             # ROM support performs the encrypted writes via the normal write command,
             # triggered by flash_begin(begin_rom_encrypted=True)
             return self.flash_block(data, seq, timeout)
 
-        self.check_command("Write encrypted to target Flash after seq %d" % seq,
-                           self.ESP_FLASH_ENCRYPT_DATA,
-                           struct.pack('<IIII', len(data), seq, 0, 0) + data,
-                           self.checksum(data),
-                           timeout=timeout)
+        self.check_command(
+            "Write encrypted to target Flash after seq %d" % seq,
+            self.ESP_FLASH_ENCRYPT_DATA,
+            struct.pack("<IIII", len(data), seq, 0, 0) + data,
+            self.checksum(data),
+            timeout=timeout,
+        )
 
     """ Leave flash mode and run/reboot """
+
     def flash_finish(self, reboot=False):
-        pkt = struct.pack('<I', int(not reboot))
+        pkt = struct.pack("<I", int(not reboot))
         # stub sends a reply to this command
         self.check_command("leave Flash mode", self.ESP_FLASH_END, pkt)
 
     """ Run application code in flash """
+
     def run(self, reboot=False):
         # Fake flash begin immediately followed by flash end
         self.flash_begin(0, 0)
         self.flash_finish(reboot)
 
     """ Read SPI flash manufacturer and device id """
+
     def flash_id(self):
         SPIFLASH_RDID = 0x9F
         return self.run_spiflash_command(SPIFLASH_RDID, b"", 24)
 
     def get_security_info(self):
-        res = self.check_command('get security info', self.ESP_GET_SECURITY_INFO, b'')
+        res = self.check_command("get security info", self.ESP_GET_SECURITY_INFO, b"")
         esp32s2 = True if len(res) == 12 else False
         res = struct.unpack("<IBBBBBBBB" if esp32s2 else "<IBBBBBBBBII", res)
         return {
@@ -841,8 +1047,10 @@ class ESPLoader(object):
 
     @esp32s3_or_newer_function_only
     def get_chip_id(self):
-        res = self.check_command('get security info', self.ESP_GET_SECURITY_INFO, b'')
-        res = struct.unpack("<IBBBBBBBBI", res[:16])  # 4b flags, 1b flash_crypt_cnt, 7*1b key_purposes, 4b chip_id
+        res = self.check_command("get security info", self.ESP_GET_SECURITY_INFO, b"")
+        res = struct.unpack(
+            "<IBBBBBBBBI", res[:16]
+        )  # 4b flags, 1b flash_crypt_cnt, 7*1b key_purposes, 4b chip_id
         chip_id = res[9]  # 2/4 status bytes invariant
         return chip_id
 
@@ -851,8 +1059,10 @@ class ESPLoader(object):
         try:
             return cls.FLASH_SIZES[arg]
         except KeyError:
-            raise FatalError("Flash size '%s' is not supported by this chip type. Supported sizes: %s"
-                             % (arg, ", ".join(cls.FLASH_SIZES.keys())))
+            raise FatalError(
+                "Flash size '%s' is not supported by this chip type. Supported sizes: %s"
+                % (arg, ", ".join(cls.FLASH_SIZES.keys()))
+            )
 
     def run_stub(self, stub=None):
         if stub is None:
@@ -864,7 +1074,7 @@ class ESPLoader(object):
 
         # Upload
         print("Uploading stub...")
-        for field in ['text', 'data']:
+        for field in ["text", "data"]:
             if field in stub:
                 offs = stub[field + "_start"]
                 length = len(stub[field])
@@ -875,17 +1085,17 @@ class ESPLoader(object):
                     to_offs = from_offs + self.ESP_RAM_BLOCK
                     self.mem_block(stub[field][from_offs:to_offs], seq)
         print("Running stub...")
-        self.mem_finish(stub['entry'])
+        self.mem_finish(stub["entry"])
 
         p = self.read()
-        if p != b'OHAI':
+        if p != b"OHAI":
             raise FatalError("Failed to start stub. Unexpected response: %s" % p)
         print("Stub running...")
         return self.STUB_CLASS(self)
 
     @stub_and_esp32_function_only
     def flash_defl_begin(self, size, compsize, offset):
-        """ Start downloading compressed data to Flash (performs an erase)
+        """Start downloading compressed data to Flash (performs an erase)
 
         Returns number of blocks (size self.FLASH_WRITE_SIZE) to write.
         """
@@ -894,35 +1104,70 @@ class ESPLoader(object):
 
         t = time.time()
         if self.IS_STUB:
-            write_size = size  # stub expects number of bytes here, manages erasing internally
+            write_size = (
+                size  # stub expects number of bytes here, manages erasing internally
+            )
             timeout = DEFAULT_TIMEOUT
         else:
-            write_size = erase_blocks * self.FLASH_WRITE_SIZE  # ROM expects rounded up to erase block size
-            timeout = timeout_per_mb(ERASE_REGION_TIMEOUT_PER_MB, write_size)  # ROM performs the erase up front
+            write_size = (
+                erase_blocks * self.FLASH_WRITE_SIZE
+            )  # ROM expects rounded up to erase block size
+            timeout = timeout_per_mb(
+                ERASE_REGION_TIMEOUT_PER_MB, write_size
+            )  # ROM performs the erase up front
         print("Compressed %d bytes to %d..." % (size, compsize))
-        params = struct.pack('<IIII', write_size, num_blocks, self.FLASH_WRITE_SIZE, offset)
-        if isinstance(self, (ESP32S2ROM, ESP32S3BETA2ROM, ESP32S3ROM, ESP32C3ROM, ESP32C6BETAROM, ESP32H2ROM)) and not self.IS_STUB:
-            params += struct.pack('<I', 0)  # extra param is to enter encrypted flash mode via ROM (not supported currently)
-        self.check_command("enter compressed flash mode", self.ESP_FLASH_DEFL_BEGIN, params, timeout=timeout)
+        params = struct.pack(
+            "<IIII", write_size, num_blocks, self.FLASH_WRITE_SIZE, offset
+        )
+        if (
+            isinstance(
+                self,
+                (
+                    ESP32S2ROM,
+                    ESP32S3BETA2ROM,
+                    ESP32S3ROM,
+                    ESP32C3ROM,
+                    ESP32C6BETAROM,
+                    ESP32H2ROM,
+                ),
+            )
+            and not self.IS_STUB
+        ):
+            params += struct.pack(
+                "<I", 0
+            )  # extra param is to enter encrypted flash mode via ROM (not supported currently)
+        self.check_command(
+            "enter compressed flash mode",
+            self.ESP_FLASH_DEFL_BEGIN,
+            params,
+            timeout=timeout,
+        )
         if size != 0 and not self.IS_STUB:
             # (stub erases as it writes, but ROM loaders erase on begin)
             print("Took %.2fs to erase flash block" % (time.time() - t))
         return num_blocks
 
     """ Write block to flash, send compressed """
+
     @stub_and_esp32_function_only
     def flash_defl_block(self, data, seq, timeout=DEFAULT_TIMEOUT):
-        self.check_command("write compressed data to flash after seq %d" % seq,
-                           self.ESP_FLASH_DEFL_DATA, struct.pack('<IIII', len(data), seq, 0, 0) + data, self.checksum(data), timeout=timeout)
+        self.check_command(
+            "write compressed data to flash after seq %d" % seq,
+            self.ESP_FLASH_DEFL_DATA,
+            struct.pack("<IIII", len(data), seq, 0, 0) + data,
+            self.checksum(data),
+            timeout=timeout,
+        )
 
     """ Leave compressed flash mode and run/reboot """
+
     @stub_and_esp32_function_only
     def flash_defl_finish(self, reboot=False):
         if not reboot and not self.IS_STUB:
             # skip sending flash_finish to ROM loader, as this
             # exits the bootloader. Stub doesn't do this.
             return
-        pkt = struct.pack('<I', int(not reboot))
+        pkt = struct.pack("<I", int(not reboot))
         self.check_command("leave compressed flash mode", self.ESP_FLASH_DEFL_END, pkt)
         self.in_bootloader = False
 
@@ -931,8 +1176,12 @@ class ESPLoader(object):
         # the MD5 command returns additional bytes in the standard
         # command reply slot
         timeout = timeout_per_mb(MD5_TIMEOUT_PER_MB, size)
-        res = self.check_command('calculate md5sum', self.ESP_SPI_FLASH_MD5, struct.pack('<IIII', addr, size, 0, 0),
-                                 timeout=timeout)
+        res = self.check_command(
+            "calculate md5sum",
+            self.ESP_SPI_FLASH_MD5,
+            struct.pack("<IIII", addr, size, 0, 0),
+            timeout=timeout,
+        )
 
         if len(res) == 32:
             return res.decode("utf-8")  # already hex formatted
@@ -946,7 +1195,7 @@ class ESPLoader(object):
         print("Changing baud rate to %d" % baud)
         # stub takes the new baud rate and the old one
         second_arg = self._port.baudrate if self.IS_STUB else 0
-        self.command(self.ESP_CHANGE_BAUDRATE, struct.pack('<II', baud, second_arg))
+        self.command(self.ESP_CHANGE_BAUDRATE, struct.pack("<II", baud, second_arg))
         print("Changed.")
         self._set_port_baudrate(baud)
         time.sleep(0.05)  # get rid of crap sent during baud rate change
@@ -955,8 +1204,9 @@ class ESPLoader(object):
     @stub_function_only
     def erase_flash(self):
         # depending on flash chip model the erase may take this long (maybe longer!)
-        self.check_command("erase flash", self.ESP_ERASE_FLASH,
-                           timeout=CHIP_ERASE_TIMEOUT)
+        self.check_command(
+            "erase flash", self.ESP_ERASE_FLASH, timeout=CHIP_ERASE_TIMEOUT
+        )
 
     @stub_function_only
     def erase_region(self, offset, size):
@@ -965,7 +1215,12 @@ class ESPLoader(object):
         if size % self.FLASH_SECTOR_SIZE != 0:
             raise FatalError("Size of data to erase must be a multiple of 4096")
         timeout = timeout_per_mb(ERASE_REGION_TIMEOUT_PER_MB, size)
-        self.check_command("erase region", self.ESP_ERASE_REGION, struct.pack('<II', offset, size), timeout=timeout)
+        self.check_command(
+            "erase region",
+            self.ESP_ERASE_REGION,
+            struct.pack("<II", offset, size),
+            timeout=timeout,
+        )
 
     def read_flash_slow(self, offset, length, progress_fn):
         raise NotImplementedInROMError(self, self.read_flash_slow)
@@ -975,34 +1230,38 @@ class ESPLoader(object):
             return self.read_flash_slow(offset, length, progress_fn)  # ROM-only routine
 
         # issue a standard bootloader command to trigger the read
-        self.check_command("read flash", self.ESP_READ_FLASH,
-                           struct.pack('<IIII',
-                                       offset,
-                                       length,
-                                       self.FLASH_SECTOR_SIZE,
-                                       64))
+        self.check_command(
+            "read flash",
+            self.ESP_READ_FLASH,
+            struct.pack("<IIII", offset, length, self.FLASH_SECTOR_SIZE, 64),
+        )
         # now we expect (length // block_size) SLIP frames with the data
-        data = b''
+        data = b""
         while len(data) < length:
             p = self.read()
             data += p
             if len(data) < length and len(p) < self.FLASH_SECTOR_SIZE:
-                raise FatalError('Corrupt data, expected 0x%x bytes but received 0x%x bytes' % (self.FLASH_SECTOR_SIZE, len(p)))
-            self.write(struct.pack('<I', len(data)))
+                raise FatalError(
+                    "Corrupt data, expected 0x%x bytes but received 0x%x bytes"
+                    % (self.FLASH_SECTOR_SIZE, len(p))
+                )
+            self.write(struct.pack("<I", len(data)))
             if progress_fn and (len(data) % 1024 == 0 or len(data) == length):
                 progress_fn(len(data), length)
         if progress_fn:
             progress_fn(len(data), length)
         if len(data) > length:
-            raise FatalError('Read more than expected')
+            raise FatalError("Read more than expected")
 
         digest_frame = self.read()
         if len(digest_frame) != 16:
-            raise FatalError('Expected digest, got: %s' % hexify(digest_frame))
+            raise FatalError("Expected digest, got: %s" % hexify(digest_frame))
         expected_digest = hexify(digest_frame).upper()
         digest = hashlib.md5(data).hexdigest().upper()
         if digest != expected_digest:
-            raise FatalError('Digest mismatch: expected %s, got %s' % (expected_digest, digest))
+            raise FatalError(
+                "Digest mismatch: expected %s, got %s" % (expected_digest, digest)
+            )
         return data
 
     def flash_spi_attach(self, hspi_arg):
@@ -1012,12 +1271,12 @@ class ESPLoader(object):
         has it as a SPI command.
         """
         # last 3 bytes in ESP_SPI_ATTACH argument are reserved values
-        arg = struct.pack('<I', hspi_arg)
+        arg = struct.pack("<I", hspi_arg)
         if not self.IS_STUB:
             # ESP32 ROM loader takes additional 'is legacy' arg, which is not
             # currently supported in the stub loader or esptool.py (as it's not usually needed.)
             is_legacy = 0
-            arg += struct.pack('BBBB', is_legacy, 0, 0, 0)
+            arg += struct.pack("BBBB", is_legacy, 0, 0, 0)
         self.check_command("configure SPI flash pins", ESP32ROM.ESP_SPI_ATTACH, arg)
 
     def flash_set_parameters(self, size):
@@ -1036,9 +1295,20 @@ class ESPLoader(object):
         block_size = 64 * 1024
         sector_size = 4 * 1024
         page_size = 256
-        status_mask = 0xffff
-        self.check_command("set SPI params", ESP32ROM.ESP_SPI_SET_PARAMS,
-                           struct.pack('<IIIIII', fl_id, total_size, block_size, sector_size, page_size, status_mask))
+        status_mask = 0xFFFF
+        self.check_command(
+            "set SPI params",
+            ESP32ROM.ESP_SPI_SET_PARAMS,
+            struct.pack(
+                "<IIIIII",
+                fl_id,
+                total_size,
+                block_size,
+                sector_size,
+                page_size,
+                status_mask,
+            ),
+        )
 
     def run_spiflash_command(self, spiflash_command, data=b"", read_bits=0):
         """Run an arbitrary SPI flash command.
@@ -1053,17 +1323,17 @@ class ESPLoader(object):
         """
 
         # SPI_USR register flags
-        SPI_USR_COMMAND = (1 << 31)
-        SPI_USR_MISO    = (1 << 28)
-        SPI_USR_MOSI    = (1 << 27)
+        SPI_USR_COMMAND = 1 << 31
+        SPI_USR_MISO = 1 << 28
+        SPI_USR_MOSI = 1 << 27
 
         # SPI registers, base address differs ESP32* vs 8266
         base = self.SPI_REG_BASE
-        SPI_CMD_REG       = base + 0x00
-        SPI_USR_REG       = base + self.SPI_USR_OFFS
-        SPI_USR1_REG      = base + self.SPI_USR1_OFFS
-        SPI_USR2_REG      = base + self.SPI_USR2_OFFS
-        SPI_W0_REG        = base + self.SPI_W0_OFFS
+        SPI_CMD_REG = base + 0x00
+        SPI_USR_REG = base + self.SPI_USR_OFFS
+        SPI_USR1_REG = base + self.SPI_USR1_OFFS
+        SPI_USR2_REG = base + self.SPI_USR2_OFFS
+        SPI_W0_REG = base + self.SPI_W0_OFFS
 
         # following two registers are ESP32 & 32S2/32C3 only
         if self.SPI_MOSI_DLEN_OFFS is not None:
@@ -1083,20 +1353,25 @@ class ESPLoader(object):
                 SPI_MISO_BITLEN_S = 8
                 mosi_mask = 0 if (mosi_bits == 0) else (mosi_bits - 1)
                 miso_mask = 0 if (miso_bits == 0) else (miso_bits - 1)
-                self.write_reg(SPI_DATA_LEN_REG,
-                               (miso_mask << SPI_MISO_BITLEN_S) | (
-                                   mosi_mask << SPI_MOSI_BITLEN_S))
+                self.write_reg(
+                    SPI_DATA_LEN_REG,
+                    (miso_mask << SPI_MISO_BITLEN_S) | (mosi_mask << SPI_MOSI_BITLEN_S),
+                )
 
         # SPI peripheral "command" bitmasks for SPI_CMD_REG
-        SPI_CMD_USR  = (1 << 18)
+        SPI_CMD_USR = 1 << 18
 
         # shift values
         SPI_USR2_COMMAND_LEN_SHIFT = 28
 
         if read_bits > 32:
-            raise FatalError("Reading more than 32 bits back from a SPI flash operation is unsupported")
+            raise FatalError(
+                "Reading more than 32 bits back from a SPI flash operation is unsupported"
+            )
         if len(data) > 64:
-            raise FatalError("Writing more than 64 bytes of data with one SPI command is unsupported")
+            raise FatalError(
+                "Writing more than 64 bytes of data with one SPI command is unsupported"
+            )
 
         data_bits = len(data) * 8
         old_spi_usr = self.read_reg(SPI_USR_REG)
@@ -1108,12 +1383,13 @@ class ESPLoader(object):
             flags |= SPI_USR_MOSI
         set_data_lengths(data_bits, read_bits)
         self.write_reg(SPI_USR_REG, flags)
-        self.write_reg(SPI_USR2_REG,
-                       (7 << SPI_USR2_COMMAND_LEN_SHIFT) | spiflash_command)
+        self.write_reg(
+            SPI_USR2_REG, (7 << SPI_USR2_COMMAND_LEN_SHIFT) | spiflash_command
+        )
         if data_bits == 0:
             self.write_reg(SPI_W0_REG, 0)  # clear data register before we read it
         else:
-            data = pad_to(data, 4, b'\00')  # pad to 32-bit multiple
+            data = pad_to(data, 4, b"\00")  # pad to 32-bit multiple
             words = struct.unpack("I" * (len(data) // 4), data)
             next_reg = SPI_W0_REG
             for word in words:
@@ -1126,6 +1402,7 @@ class ESPLoader(object):
                 if (self.read_reg(SPI_CMD_REG) & SPI_CMD_USR) == 0:
                     return
             raise FatalError("SPI command did not complete in time")
+
         wait_done()
 
         status = self.read_reg(SPI_W0_REG)
@@ -1141,7 +1418,7 @@ class ESPLoader(object):
         Not all SPI flash supports all three commands. The upper 1 or 2
         bytes may be 0xFF.
         """
-        SPIFLASH_RDSR  = 0x05
+        SPIFLASH_RDSR = 0x05
         SPIFLASH_RDSR2 = 0x35
         SPIFLASH_RDSR3 = 0x15
 
@@ -1202,11 +1479,14 @@ class ESPLoader(object):
         est_xtal = (self._port.baudrate * uart_div) / 1e6 / self.XTAL_CLK_DIVIDER
         norm_xtal = 40 if est_xtal > 33 else 26
         if abs(norm_xtal - est_xtal) > 1:
-            print("WARNING: Detected crystal freq %.2fMHz is quite different to normalized freq %dMHz. Unsupported crystal in use?" % (est_xtal, norm_xtal))
+            print(
+                "WARNING: Detected crystal freq %.2fMHz is quite different to normalized freq %dMHz. Unsupported crystal in use?"
+                % (est_xtal, norm_xtal)
+            )
         return norm_xtal
 
     def hard_reset(self):
-        print('Hard resetting via RTS pin...')
+        print("Hard resetting via RTS pin...")
         self._setRTS(True)  # EN->LOW
         time.sleep(0.1)
         self._setRTS(False)
@@ -1219,25 +1499,31 @@ class ESPLoader(object):
                 # 'run user code' is as close to a soft reset as we can do
                 self.flash_begin(0, 0)
                 self.flash_finish(False)
+        elif stay_in_bootloader:
+            # soft resetting from the stub loader
+            # will re-load the ROM bootloader
+            self.flash_begin(0, 0)
+            self.flash_finish(True)
+        elif self.CHIP_NAME != "ESP8266":
+            raise FatalError(
+                "Soft resetting is currently only supported on ESP8266"
+            )
         else:
-            if stay_in_bootloader:
-                # soft resetting from the stub loader
-                # will re-load the ROM bootloader
-                self.flash_begin(0, 0)
-                self.flash_finish(True)
-            elif self.CHIP_NAME != "ESP8266":
-                raise FatalError("Soft resetting is currently only supported on ESP8266")
-            else:
-                # running user code from stub loader requires some hacks
-                # in the stub loader
-                self.command(self.ESP_RUN_USER_CODE, wait_response=False)
+            # running user code from stub loader requires some hacks
+            # in the stub loader
+            self.command(self.ESP_RUN_USER_CODE, wait_response=False)
 
     def check_chip_id(self):
         try:
             chip_id = self.get_chip_id()
             if chip_id != self.IMAGE_CHIP_ID:
-                print("WARNING: Chip ID {} ({}) doesn't match expected Chip ID {}. esptool may not work correctly."
-                      .format(chip_id, self.UNSUPPORTED_CHIPS.get(chip_id, 'Unknown'), self.IMAGE_CHIP_ID))
+                print(
+                    "WARNING: Chip ID {} ({}) doesn't match expected Chip ID {}. esptool may not work correctly.".format(
+                        chip_id,
+                        self.UNSUPPORTED_CHIPS.get(chip_id, "Unknown"),
+                        self.IMAGE_CHIP_ID,
+                    )
+                )
                 # Try to flash anyways by disabling stub
                 self.stub_is_disabled = True
         except NotImplementedInROMError:
@@ -1245,55 +1531,57 @@ class ESPLoader(object):
 
 
 class ESP8266ROM(ESPLoader):
-    """ Access class for ESP8266 ROM bootloader
-    """
+    """Access class for ESP8266 ROM bootloader"""
+
     CHIP_NAME = "ESP8266"
     IS_STUB = False
 
-    CHIP_DETECT_MAGIC_VALUE = [0xfff0c101]
+    CHIP_DETECT_MAGIC_VALUE = [0xFFF0C101]
 
     # OTP ROM addresses
-    ESP_OTP_MAC0    = 0x3ff00050
-    ESP_OTP_MAC1    = 0x3ff00054
-    ESP_OTP_MAC3    = 0x3ff0005c
+    ESP_OTP_MAC0 = 0x3FF00050
+    ESP_OTP_MAC1 = 0x3FF00054
+    ESP_OTP_MAC3 = 0x3FF0005C
 
-    SPI_REG_BASE    = 0x60000200
-    SPI_USR_OFFS    = 0x1c
-    SPI_USR1_OFFS   = 0x20
-    SPI_USR2_OFFS   = 0x24
+    SPI_REG_BASE = 0x60000200
+    SPI_USR_OFFS = 0x1C
+    SPI_USR1_OFFS = 0x20
+    SPI_USR2_OFFS = 0x24
     SPI_MOSI_DLEN_OFFS = None
     SPI_MISO_DLEN_OFFS = None
-    SPI_W0_OFFS     = 0x40
+    SPI_W0_OFFS = 0x40
 
     UART_CLKDIV_REG = 0x60000014
 
     XTAL_CLK_DIVIDER = 2
 
     FLASH_SIZES = {
-        '512KB': 0x00,
-        '256KB': 0x10,
-        '1MB': 0x20,
-        '2MB': 0x30,
-        '4MB': 0x40,
-        '2MB-c1': 0x50,
-        '4MB-c1': 0x60,
-        '8MB': 0x80,
-        '16MB': 0x90,
+        "512KB": 0x00,
+        "256KB": 0x10,
+        "1MB": 0x20,
+        "2MB": 0x30,
+        "4MB": 0x40,
+        "2MB-c1": 0x50,
+        "4MB-c1": 0x60,
+        "8MB": 0x80,
+        "16MB": 0x90,
     }
 
     BOOTLOADER_FLASH_OFFSET = 0
 
-    MEMORY_MAP = [[0x3FF00000, 0x3FF00010, "DPORT"],
-                  [0x3FFE8000, 0x40000000, "DRAM"],
-                  [0x40100000, 0x40108000, "IRAM"],
-                  [0x40201010, 0x402E1010, "IROM"]]
+    MEMORY_MAP = [
+        [0x3FF00000, 0x3FF00010, "DPORT"],
+        [0x3FFE8000, 0x40000000, "DRAM"],
+        [0x40100000, 0x40108000, "IRAM"],
+        [0x40201010, 0x402E1010, "IROM"],
+    ]
 
     def get_efuses(self):
         # Return the 128 bits of ESP8266 efuse as a single Python integer
-        result = self.read_reg(0x3ff0005c) << 96
-        result |= self.read_reg(0x3ff00058) << 64
-        result |= self.read_reg(0x3ff00054) << 32
-        result |= self.read_reg(0x3ff00050)
+        result = self.read_reg(0x3FF0005C) << 96
+        result |= self.read_reg(0x3FF00058) << 64
+        result |= self.read_reg(0x3FF00054) << 32
+        result |= self.read_reg(0x3FF00050)
         return result
 
     def _get_flash_size(self, efuses):
@@ -1317,13 +1605,17 @@ class ESP8266ROM(ESPLoader):
 
     def get_chip_description(self):
         efuses = self.get_efuses()
-        is_8285 = (efuses & ((1 << 4) | 1 << 80)) != 0  # One or the other efuse bit is set for ESP8285
+        is_8285 = (
+            efuses & ((1 << 4) | 1 << 80)
+        ) != 0  # One or the other efuse bit is set for ESP8285
         if is_8285:
             flash_size = self._get_flash_size(efuses)
-            max_temp = (efuses & (1 << 5)) != 0  # This efuse bit identifies the max flash temperature
+            max_temp = (
+                efuses & (1 << 5)
+            ) != 0  # This efuse bit identifies the max flash temperature
             chip_name = {
                 1: "ESP8285H08" if max_temp else "ESP8285N08",
-                2: "ESP8285H16" if max_temp else "ESP8285N16"
+                2: "ESP8285H16" if max_temp else "ESP8285N16",
             }.get(flash_size, "ESP8285")
             return chip_name
         return "ESP8266EX"
@@ -1348,28 +1640,28 @@ class ESP8266ROM(ESPLoader):
             super(ESP8266ROM, self).flash_set_parameters(size)
 
     def chip_id(self):
-        """ Read Chip ID from efuse - the equivalent of the SDK system_get_chip_id() function """
+        """Read Chip ID from efuse - the equivalent of the SDK system_get_chip_id() function"""
         id0 = self.read_reg(self.ESP_OTP_MAC0)
         id1 = self.read_reg(self.ESP_OTP_MAC1)
         return (id0 >> 24) | ((id1 & MAX_UINT24) << 8)
 
     def read_mac(self):
-        """ Read MAC from OTP ROM """
+        """Read MAC from OTP ROM"""
         mac0 = self.read_reg(self.ESP_OTP_MAC0)
         mac1 = self.read_reg(self.ESP_OTP_MAC1)
         mac3 = self.read_reg(self.ESP_OTP_MAC3)
-        if (mac3 != 0):
-            oui = ((mac3 >> 16) & 0xff, (mac3 >> 8) & 0xff, mac3 & 0xff)
-        elif ((mac1 >> 16) & 0xff) == 0:
-            oui = (0x18, 0xfe, 0x34)
-        elif ((mac1 >> 16) & 0xff) == 1:
-            oui = (0xac, 0xd0, 0x74)
+        if mac3 != 0:
+            oui = ((mac3 >> 16) & 0xFF, (mac3 >> 8) & 0xFF, mac3 & 0xFF)
+        elif ((mac1 >> 16) & 0xFF) == 0:
+            oui = (0x18, 0xFE, 0x34)
+        elif ((mac1 >> 16) & 0xFF) == 1:
+            oui = (0xAC, 0xD0, 0x74)
         else:
             raise FatalError("Unknown OUI")
-        return oui + ((mac1 >> 8) & 0xff, mac1 & 0xff, (mac0 >> 24) & 0xff)
+        return oui + ((mac1 >> 8) & 0xFF, mac1 & 0xFF, (mac0 >> 24) & 0xFF)
 
     def get_erase_size(self, offset, size):
-        """ Calculate an erase size given a specific size in bytes.
+        """Calculate an erase size given a specific size in bytes.
 
         Provides a workaround for the bootloader erase bug."""
 
@@ -1379,8 +1671,7 @@ class ESP8266ROM(ESPLoader):
         start_sector = offset // sector_size
 
         head_sectors = sectors_per_block - (start_sector % sectors_per_block)
-        if num_sectors < head_sectors:
-            head_sectors = num_sectors
+        head_sectors = min(head_sectors, num_sectors)
 
         if num_sectors < 2 * head_sectors:
             return (num_sectors + 1) // 2 * sector_size
@@ -1388,12 +1679,14 @@ class ESP8266ROM(ESPLoader):
             return (num_sectors - head_sectors) * sector_size
 
     def override_vddsdio(self, new_voltage):
-        raise NotImplementedInROMError("Overriding VDDSDIO setting only applies to ESP32")
+        raise NotImplementedInROMError(
+            "Overriding VDDSDIO setting only applies to ESP32"
+        )
 
 
 class ESP8266StubLoader(ESP8266ROM):
-    """ Access class for ESP8266 stub loader, runs on top of ROM.
-    """
+    """Access class for ESP8266 stub loader, runs on top of ROM."""
+
     FLASH_WRITE_SIZE = 0x4000  # matches MAX_WRITE_BLOCK in stub_loader.c
     IS_STUB = True
 
@@ -1411,81 +1704,75 @@ ESP8266ROM.STUB_CLASS = ESP8266StubLoader
 
 
 class ESP32ROM(ESPLoader):
-    """Access class for ESP32 ROM bootloader
+    """Access class for ESP32 ROM bootloader"""
 
-    """
     CHIP_NAME = "ESP32"
     IMAGE_CHIP_ID = 0
     IS_STUB = False
 
     FPGA_SLOW_BOOT = True
 
-    CHIP_DETECT_MAGIC_VALUE = [0x00f01d83]
+    CHIP_DETECT_MAGIC_VALUE = [0x00F01D83]
 
-    IROM_MAP_START = 0x400d0000
-    IROM_MAP_END   = 0x40400000
+    IROM_MAP_START = 0x400D0000
+    IROM_MAP_END = 0x40400000
 
     DROM_MAP_START = 0x3F400000
-    DROM_MAP_END   = 0x3F800000
+    DROM_MAP_END = 0x3F800000
 
     # ESP32 uses a 4 byte status reply
     STATUS_BYTES_LENGTH = 4
 
-    SPI_REG_BASE   = 0x3ff42000
-    SPI_USR_OFFS    = 0x1c
-    SPI_USR1_OFFS   = 0x20
-    SPI_USR2_OFFS   = 0x24
+    SPI_REG_BASE = 0x3FF42000
+    SPI_USR_OFFS = 0x1C
+    SPI_USR1_OFFS = 0x20
+    SPI_USR2_OFFS = 0x24
     SPI_MOSI_DLEN_OFFS = 0x28
-    SPI_MISO_DLEN_OFFS = 0x2c
-    EFUSE_RD_REG_BASE = 0x3ff5a000
+    SPI_MISO_DLEN_OFFS = 0x2C
+    EFUSE_RD_REG_BASE = 0x3FF5A000
 
     EFUSE_DIS_DOWNLOAD_MANUAL_ENCRYPT_REG = EFUSE_RD_REG_BASE + 0x18
-    EFUSE_DIS_DOWNLOAD_MANUAL_ENCRYPT = (1 << 7)  # EFUSE_RD_DISABLE_DL_ENCRYPT
+    EFUSE_DIS_DOWNLOAD_MANUAL_ENCRYPT = 1 << 7  # EFUSE_RD_DISABLE_DL_ENCRYPT
 
-    DR_REG_SYSCON_BASE = 0x3ff66000
+    DR_REG_SYSCON_BASE = 0x3FF66000
 
     SPI_W0_OFFS = 0x80
 
-    UART_CLKDIV_REG = 0x3ff40014
+    UART_CLKDIV_REG = 0x3FF40014
 
     XTAL_CLK_DIVIDER = 1
 
-    FLASH_SIZES = {
-        '1MB': 0x00,
-        '2MB': 0x10,
-        '4MB': 0x20,
-        '8MB': 0x30,
-        '16MB': 0x40
-    }
+    FLASH_SIZES = {"1MB": 0x00, "2MB": 0x10, "4MB": 0x20, "8MB": 0x30, "16MB": 0x40}
 
     BOOTLOADER_FLASH_OFFSET = 0x1000
 
     OVERRIDE_VDDSDIO_CHOICES = ["1.8V", "1.9V", "OFF"]
 
-    MEMORY_MAP = [[0x00000000, 0x00010000, "PADDING"],
-                  [0x3F400000, 0x3F800000, "DROM"],
-                  [0x3F800000, 0x3FC00000, "EXTRAM_DATA"],
-                  [0x3FF80000, 0x3FF82000, "RTC_DRAM"],
-                  [0x3FF90000, 0x40000000, "BYTE_ACCESSIBLE"],
-                  [0x3FFAE000, 0x40000000, "DRAM"],
-                  [0x3FFE0000, 0x3FFFFFFC, "DIRAM_DRAM"],
-                  [0x40000000, 0x40070000, "IROM"],
-                  [0x40070000, 0x40078000, "CACHE_PRO"],
-                  [0x40078000, 0x40080000, "CACHE_APP"],
-                  [0x40080000, 0x400A0000, "IRAM"],
-                  [0x400A0000, 0x400BFFFC, "DIRAM_IRAM"],
-                  [0x400C0000, 0x400C2000, "RTC_IRAM"],
-                  [0x400D0000, 0x40400000, "IROM"],
-                  [0x50000000, 0x50002000, "RTC_DATA"]]
+    MEMORY_MAP = [
+        [0x00000000, 0x00010000, "PADDING"],
+        [0x3F400000, 0x3F800000, "DROM"],
+        [0x3F800000, 0x3FC00000, "EXTRAM_DATA"],
+        [0x3FF80000, 0x3FF82000, "RTC_DRAM"],
+        [0x3FF90000, 0x40000000, "BYTE_ACCESSIBLE"],
+        [0x3FFAE000, 0x40000000, "DRAM"],
+        [0x3FFE0000, 0x3FFFFFFC, "DIRAM_DRAM"],
+        [0x40000000, 0x40070000, "IROM"],
+        [0x40070000, 0x40078000, "CACHE_PRO"],
+        [0x40078000, 0x40080000, "CACHE_APP"],
+        [0x40080000, 0x400A0000, "IRAM"],
+        [0x400A0000, 0x400BFFFC, "DIRAM_IRAM"],
+        [0x400C0000, 0x400C2000, "RTC_IRAM"],
+        [0x400D0000, 0x40400000, "IROM"],
+        [0x50000000, 0x50002000, "RTC_DATA"],
+    ]
 
     FLASH_ENCRYPTED_WRITE_ALIGN = 32
 
     """ Try to read the BLOCK1 (encryption key) and check if it is valid """
 
     def is_flash_encryption_key_valid(self):
-
-        """ Bit 0 of efuse_rd_disable[3:0] is mapped to BLOCK1
-        this bit is at position 16 in EFUSE_BLK0_RDATA0_REG """
+        """Bit 0 of efuse_rd_disable[3:0] is mapped to BLOCK1
+        this bit is at position 16 in EFUSE_BLK0_RDATA0_REG"""
         word0 = self.read_efuse(0)
         rd_disable = (word0 >> 16) & 0x1
 
@@ -1506,14 +1793,14 @@ class ESP32ROM(ESPLoader):
             return False
 
     def get_flash_crypt_config(self):
-        """ For flash encryption related commands we need to make sure
+        """For flash encryption related commands we need to make sure
         user has programmed all the relevant efuse correctly so before
         writing encrypted write_flash_encrypt esptool will verify the values
         of flash_crypt_config to be non zero if they are not read
         protected. If the values are zero a warning will be printed
 
         bit 3 in efuse_rd_disable[3:0] is mapped to flash_crypt_config
-        this bit is at position 19 in EFUSE_BLK0_RDATA0_REG """
+        this bit is at position 19 in EFUSE_BLK0_RDATA0_REG"""
         word0 = self.read_efuse(0)
         rd_disable = (word0 >> 19) & 0x1
 
@@ -1528,7 +1815,10 @@ class ESP32ROM(ESPLoader):
             return 0xF
 
     def get_encrypted_download_disabled(self):
-        if self.read_reg(self.EFUSE_DIS_DOWNLOAD_MANUAL_ENCRYPT_REG) & self.EFUSE_DIS_DOWNLOAD_MANUAL_ENCRYPT:
+        if (
+            self.read_reg(self.EFUSE_DIS_DOWNLOAD_MANUAL_ENCRYPT_REG)
+            & self.EFUSE_DIS_DOWNLOAD_MANUAL_ENCRYPT
+        ):
             return True
         else:
             return False
@@ -1560,7 +1850,7 @@ class ESP32ROM(ESPLoader):
     def get_chip_description(self):
         pkg_version = self.get_pkg_version()
         chip_revision = self.get_chip_revision()
-        rev3 = (chip_revision == 3)
+        rev3 = chip_revision == 3
         single_core = self.read_efuse(3) & (1 << 0)  # CHIP_VER DIS_APP_CPU
 
         chip_name = {
@@ -1622,23 +1912,24 @@ class ESP32ROM(ESPLoader):
 
         word6 = self.read_efuse(6)
         coding_scheme = word6 & 0x3
-        features += ["Coding Scheme %s" % {
-            0: "None",
-            1: "3/4",
-            2: "Repeat (UNSUPPORTED)",
-            3: "Invalid"}[coding_scheme]]
+        features += [
+            "Coding Scheme %s"
+            % {0: "None", 1: "3/4", 2: "Repeat (UNSUPPORTED)", 3: "Invalid"}[
+                coding_scheme
+            ]
+        ]
 
         return features
 
     def read_efuse(self, n):
-        """ Read the nth word of the ESP3x EFUSE region. """
+        """Read the nth word of the ESP3x EFUSE region."""
         return self.read_reg(self.EFUSE_RD_REG_BASE + (4 * n))
 
     def chip_id(self):
         raise NotSupportedError(self, "chip_id")
 
     def read_mac(self):
-        """ Read MAC from EFUSE region """
+        """Read MAC from EFUSE region"""
         words = [self.read_efuse(2), self.read_efuse(1)]
         bitstring = struct.pack(">II", *words)
         bitstring = bitstring[2:8]  # trim the 2 byte CRC
@@ -1653,36 +1944,48 @@ class ESP32ROM(ESPLoader):
     def override_vddsdio(self, new_voltage):
         new_voltage = new_voltage.upper()
         if new_voltage not in self.OVERRIDE_VDDSDIO_CHOICES:
-            raise FatalError("The only accepted VDDSDIO overrides are '1.8V', '1.9V' and 'OFF'")
-        RTC_CNTL_SDIO_CONF_REG = 0x3ff48074
-        RTC_CNTL_XPD_SDIO_REG = (1 << 31)
-        RTC_CNTL_DREFH_SDIO_M = (3 << 29)
-        RTC_CNTL_DREFM_SDIO_M = (3 << 27)
-        RTC_CNTL_DREFL_SDIO_M = (3 << 25)
+            raise FatalError(
+                "The only accepted VDDSDIO overrides are '1.8V', '1.9V' and 'OFF'"
+            )
+        RTC_CNTL_SDIO_CONF_REG = 0x3FF48074
+        RTC_CNTL_XPD_SDIO_REG = 1 << 31
+        RTC_CNTL_DREFH_SDIO_M = 3 << 29
+        RTC_CNTL_DREFM_SDIO_M = 3 << 27
+        RTC_CNTL_DREFL_SDIO_M = 3 << 25
         # RTC_CNTL_SDIO_TIEH = (1 << 23)  # not used here, setting TIEH=1 would set 3.3V output, not safe for esptool.py to do
-        RTC_CNTL_SDIO_FORCE = (1 << 22)
-        RTC_CNTL_SDIO_PD_EN = (1 << 21)
+        RTC_CNTL_SDIO_FORCE = 1 << 22
+        RTC_CNTL_SDIO_PD_EN = 1 << 21
 
         reg_val = RTC_CNTL_SDIO_FORCE  # override efuse setting
         reg_val |= RTC_CNTL_SDIO_PD_EN
         if new_voltage != "OFF":
             reg_val |= RTC_CNTL_XPD_SDIO_REG  # enable internal LDO
         if new_voltage == "1.9V":
-            reg_val |= (RTC_CNTL_DREFH_SDIO_M | RTC_CNTL_DREFM_SDIO_M | RTC_CNTL_DREFL_SDIO_M)  # boost voltage
+            reg_val |= (
+                RTC_CNTL_DREFH_SDIO_M | RTC_CNTL_DREFM_SDIO_M | RTC_CNTL_DREFL_SDIO_M
+            )  # boost voltage
         self.write_reg(RTC_CNTL_SDIO_CONF_REG, reg_val)
         print("VDDSDIO regulator set to %s" % new_voltage)
 
     def read_flash_slow(self, offset, length, progress_fn):
         BLOCK_LEN = 64  # ROM read limit per command (this limit is why it's so slow)
 
-        data = b''
+        data = b""
         while len(data) < length:
             block_len = min(BLOCK_LEN, length - len(data))
-            r = self.check_command("read flash block", self.ESP_READ_FLASH_SLOW,
-                                   struct.pack('<II', offset + len(data), block_len))
+            r = self.check_command(
+                "read flash block",
+                self.ESP_READ_FLASH_SLOW,
+                struct.pack("<II", offset + len(data), block_len),
+            )
             if len(r) < block_len:
-                raise FatalError("Expected %d byte block, got %d bytes. Serial errors?" % (block_len, len(r)))
-            data += r[:block_len]  # command always returns 64 byte buffer, regardless of how many bytes were actually read from flash
+                raise FatalError(
+                    "Expected %d byte block, got %d bytes. Serial errors?"
+                    % (block_len, len(r))
+                )
+            data += r[
+                :block_len
+            ]  # command always returns 64 byte buffer, regardless of how many bytes were actually read from flash
             if progress_fn and (len(data) % 1024 == 0 or len(data) == length):
                 progress_fn(len(data), length)
         return data
@@ -1695,28 +1998,28 @@ class ESP32S2ROM(ESP32ROM):
     FPGA_SLOW_BOOT = False
 
     IROM_MAP_START = 0x40080000
-    IROM_MAP_END   = 0x40b80000
+    IROM_MAP_END = 0x40B80000
     DROM_MAP_START = 0x3F000000
-    DROM_MAP_END   = 0x3F3F0000
+    DROM_MAP_END = 0x3F3F0000
 
-    CHIP_DETECT_MAGIC_VALUE = [0x000007c6]
+    CHIP_DETECT_MAGIC_VALUE = [0x000007C6]
 
-    SPI_REG_BASE = 0x3f402000
-    SPI_USR_OFFS    = 0x18
-    SPI_USR1_OFFS   = 0x1c
-    SPI_USR2_OFFS   = 0x20
+    SPI_REG_BASE = 0x3F402000
+    SPI_USR_OFFS = 0x18
+    SPI_USR1_OFFS = 0x1C
+    SPI_USR2_OFFS = 0x20
     SPI_MOSI_DLEN_OFFS = 0x24
     SPI_MISO_DLEN_OFFS = 0x28
     SPI_W0_OFFS = 0x58
 
-    MAC_EFUSE_REG = 0x3f41A044  # ESP32-S2 has special block for MAC efuses
+    MAC_EFUSE_REG = 0x3F41A044  # ESP32-S2 has special block for MAC efuses
 
-    UART_CLKDIV_REG = 0x3f400014
+    UART_CLKDIV_REG = 0x3F400014
 
     FLASH_ENCRYPTED_WRITE_ALIGN = 16
 
     # todo: use espefuse APIs to get this info
-    EFUSE_BASE = 0x3f41A000
+    EFUSE_BASE = 0x3F41A000
     EFUSE_RD_REG_BASE = EFUSE_BASE + 0x030  # BLOCK0 read base address
 
     EFUSE_PURPOSE_KEY0_REG = EFUSE_BASE + 0x34
@@ -1739,28 +2042,30 @@ class ESP32S2ROM(ESP32ROM):
     PURPOSE_VAL_XTS_AES256_KEY_2 = 3
     PURPOSE_VAL_XTS_AES128_KEY = 4
 
-    UARTDEV_BUF_NO = 0x3ffffd14  # Variable in ROM .bss which indicates the port in use
+    UARTDEV_BUF_NO = 0x3FFFFD14  # Variable in ROM .bss which indicates the port in use
     UARTDEV_BUF_NO_USB = 2  # Value of the above variable indicating that USB is in use
 
     USB_RAM_BLOCK = 0x800  # Max block size USB CDC is used
 
-    GPIO_STRAP_REG = 0x3f404038
-    GPIO_STRAP_SPI_BOOT_MASK = 0x8   # Not download mode
-    RTC_CNTL_OPTION1_REG = 0x3f408128
+    GPIO_STRAP_REG = 0x3F404038
+    GPIO_STRAP_SPI_BOOT_MASK = 0x8  # Not download mode
+    RTC_CNTL_OPTION1_REG = 0x3F408128
     RTC_CNTL_FORCE_DOWNLOAD_BOOT_MASK = 0x1  # Is download mode forced over USB?
 
-    MEMORY_MAP = [[0x00000000, 0x00010000, "PADDING"],
-                  [0x3F000000, 0x3FF80000, "DROM"],
-                  [0x3F500000, 0x3FF80000, "EXTRAM_DATA"],
-                  [0x3FF9E000, 0x3FFA0000, "RTC_DRAM"],
-                  [0x3FF9E000, 0x40000000, "BYTE_ACCESSIBLE"],
-                  [0x3FF9E000, 0x40072000, "MEM_INTERNAL"],
-                  [0x3FFB0000, 0x40000000, "DRAM"],
-                  [0x40000000, 0x4001A100, "IROM_MASK"],
-                  [0x40020000, 0x40070000, "IRAM"],
-                  [0x40070000, 0x40072000, "RTC_IRAM"],
-                  [0x40080000, 0x40800000, "IROM"],
-                  [0x50000000, 0x50002000, "RTC_DATA"]]
+    MEMORY_MAP = [
+        [0x00000000, 0x00010000, "PADDING"],
+        [0x3F000000, 0x3FF80000, "DROM"],
+        [0x3F500000, 0x3FF80000, "EXTRAM_DATA"],
+        [0x3FF9E000, 0x3FFA0000, "RTC_DRAM"],
+        [0x3FF9E000, 0x40000000, "BYTE_ACCESSIBLE"],
+        [0x3FF9E000, 0x40072000, "MEM_INTERNAL"],
+        [0x3FFB0000, 0x40000000, "DRAM"],
+        [0x40000000, 0x4001A100, "IROM_MASK"],
+        [0x40020000, 0x40070000, "IRAM"],
+        [0x40070000, 0x40072000, "RTC_IRAM"],
+        [0x40080000, 0x40800000, "IROM"],
+        [0x50000000, 0x50002000, "RTC_DATA"],
+    ]
 
     def get_pkg_version(self):
         num_word = 4
@@ -1797,7 +2102,10 @@ class ESP32S2ROM(ESP32ROM):
             2: "ESP32-S2FH4",
             102: "ESP32-S2FNR2",
             100: "ESP32-S2R2",
-        }.get(self.get_flash_version() + self.get_psram_version() * 100, "unknown ESP32-S2")
+        }.get(
+            self.get_flash_version() + self.get_psram_version() * 100,
+            "unknown ESP32-S2",
+        )
 
         return "%s" % (chip_name)
 
@@ -1835,7 +2143,9 @@ class ESP32S2ROM(ESP32ROM):
         return 40
 
     def override_vddsdio(self, new_voltage):
-        raise NotImplementedInROMError("VDD_SDIO overrides are not supported for ESP32-S2")
+        raise NotImplementedInROMError(
+            "VDD_SDIO overrides are not supported for ESP32-S2"
+        )
 
     def read_mac(self):
         mac0 = self.read_reg(self.MAC_EFUSE_REG)
@@ -1853,12 +2163,14 @@ class ESP32S2ROM(ESP32ROM):
         if key_block < 0 or key_block > 5:
             raise FatalError("Valid key block numbers must be in range 0-5")
 
-        reg, shift = [(self.EFUSE_PURPOSE_KEY0_REG, self.EFUSE_PURPOSE_KEY0_SHIFT),
-                      (self.EFUSE_PURPOSE_KEY1_REG, self.EFUSE_PURPOSE_KEY1_SHIFT),
-                      (self.EFUSE_PURPOSE_KEY2_REG, self.EFUSE_PURPOSE_KEY2_SHIFT),
-                      (self.EFUSE_PURPOSE_KEY3_REG, self.EFUSE_PURPOSE_KEY3_SHIFT),
-                      (self.EFUSE_PURPOSE_KEY4_REG, self.EFUSE_PURPOSE_KEY4_SHIFT),
-                      (self.EFUSE_PURPOSE_KEY5_REG, self.EFUSE_PURPOSE_KEY5_SHIFT)][key_block]
+        reg, shift = [
+            (self.EFUSE_PURPOSE_KEY0_REG, self.EFUSE_PURPOSE_KEY0_SHIFT),
+            (self.EFUSE_PURPOSE_KEY1_REG, self.EFUSE_PURPOSE_KEY1_SHIFT),
+            (self.EFUSE_PURPOSE_KEY2_REG, self.EFUSE_PURPOSE_KEY2_SHIFT),
+            (self.EFUSE_PURPOSE_KEY3_REG, self.EFUSE_PURPOSE_KEY3_SHIFT),
+            (self.EFUSE_PURPOSE_KEY4_REG, self.EFUSE_PURPOSE_KEY4_SHIFT),
+            (self.EFUSE_PURPOSE_KEY5_REG, self.EFUSE_PURPOSE_KEY5_SHIFT),
+        ][key_block]
         return (self.read_reg(reg) >> shift) & 0xF
 
     def is_flash_encryption_key_valid(self):
@@ -1868,14 +2180,15 @@ class ESP32S2ROM(ESP32ROM):
         if any(p == self.PURPOSE_VAL_XTS_AES128_KEY for p in purposes):
             return True
 
-        return any(p == self.PURPOSE_VAL_XTS_AES256_KEY_1 for p in purposes) \
-            and any(p == self.PURPOSE_VAL_XTS_AES256_KEY_2 for p in purposes)
+        return any(p == self.PURPOSE_VAL_XTS_AES256_KEY_1 for p in purposes) and any(
+            p == self.PURPOSE_VAL_XTS_AES256_KEY_2 for p in purposes
+        )
 
     def uses_usb(self, _cache=[]):
         if self.secure_download_mode:
             return False  # can't detect native USB in secure download mode
         if not _cache:
-            buf_no = self.read_reg(self.UARTDEV_BUF_NO) & 0xff
+            buf_no = self.read_reg(self.UARTDEV_BUF_NO) & 0xFF
             _cache.append(buf_no == self.UARTDEV_BUF_NO_USB)
         return _cache[0]
 
@@ -1893,18 +2206,25 @@ class ESP32S2ROM(ESP32ROM):
             return
         strap_reg = self.read_reg(self.GPIO_STRAP_REG)
         force_dl_reg = self.read_reg(self.RTC_CNTL_OPTION1_REG)
-        if strap_reg & self.GPIO_STRAP_SPI_BOOT_MASK == 0 and force_dl_reg & self.RTC_CNTL_FORCE_DOWNLOAD_BOOT_MASK == 0:
-            print("WARNING: {} chip was placed into download mode using GPIO0.\n"
-                  "esptool.py can not exit the download mode over USB. "
-                  "To run the app, reset the chip manually.\n"
-                  "To suppress this note, set --after option to 'no_reset'.".format(self.get_chip_description()))
+        if (
+            strap_reg & self.GPIO_STRAP_SPI_BOOT_MASK == 0
+            and force_dl_reg & self.RTC_CNTL_FORCE_DOWNLOAD_BOOT_MASK == 0
+        ):
+            print(
+                "WARNING: {} chip was placed into download mode using GPIO0.\n"
+                "esptool.py can not exit the download mode over USB. "
+                "To run the app, reset the chip manually.\n"
+                "To suppress this note, set --after option to 'no_reset'.".format(
+                    self.get_chip_description()
+                )
+            )
             raise SystemExit(1)
 
     def hard_reset(self):
         if self.uses_usb():
             self._check_if_can_reset()
 
-        print('Hard resetting via RTS pin...')
+        print("Hard resetting via RTS pin...")
         self._setRTS(True)  # EN->LOW
         if self.uses_usb():
             # Give the chip some time to come out of reset, to be able to handle further DTR/RTS transitions
@@ -1925,16 +2245,16 @@ class ESP32S3ROM(ESP32ROM):
     FPGA_SLOW_BOOT = False
 
     IROM_MAP_START = 0x42000000
-    IROM_MAP_END   = 0x44000000
-    DROM_MAP_START = 0x3c000000
-    DROM_MAP_END   = 0x3e000000
+    IROM_MAP_END = 0x44000000
+    DROM_MAP_START = 0x3C000000
+    DROM_MAP_END = 0x3E000000
 
     UART_DATE_REG_ADDR = 0x60000080
 
     SPI_REG_BASE = 0x60002000
-    SPI_USR_OFFS    = 0x18
-    SPI_USR1_OFFS   = 0x1c
-    SPI_USR2_OFFS   = 0x20
+    SPI_USR_OFFS = 0x18
+    SPI_USR1_OFFS = 0x1C
+    SPI_USR2_OFFS = 0x20
     SPI_MOSI_DLEN_OFFS = 0x24
     SPI_MISO_DLEN_OFFS = 0x28
     SPI_W0_OFFS = 0x58
@@ -1967,30 +2287,32 @@ class ESP32S3ROM(ESP32ROM):
     PURPOSE_VAL_XTS_AES256_KEY_2 = 3
     PURPOSE_VAL_XTS_AES128_KEY = 4
 
-    UARTDEV_BUF_NO = 0x3fcef14c  # Variable in ROM .bss which indicates the port in use
+    UARTDEV_BUF_NO = 0x3FCEF14C  # Variable in ROM .bss which indicates the port in use
     UARTDEV_BUF_NO_USB = 3  # Value of the above variable indicating that USB is in use
 
     USB_RAM_BLOCK = 0x800  # Max block size USB CDC is used
 
     GPIO_STRAP_REG = 0x60004038
-    GPIO_STRAP_SPI_BOOT_MASK = 0x8   # Not download mode
+    GPIO_STRAP_SPI_BOOT_MASK = 0x8  # Not download mode
     RTC_CNTL_OPTION1_REG = 0x6000812C
     RTC_CNTL_FORCE_DOWNLOAD_BOOT_MASK = 0x1  # Is download mode forced over USB?
 
     UART_CLKDIV_REG = 0x60000014
 
-    MEMORY_MAP = [[0x00000000, 0x00010000, "PADDING"],
-                  [0x3C000000, 0x3D000000, "DROM"],
-                  [0x3D000000, 0x3E000000, "EXTRAM_DATA"],
-                  [0x600FE000, 0x60100000, "RTC_DRAM"],
-                  [0x3FC88000, 0x3FD00000, "BYTE_ACCESSIBLE"],
-                  [0x3FC88000, 0x403E2000, "MEM_INTERNAL"],
-                  [0x3FC88000, 0x3FD00000, "DRAM"],
-                  [0x40000000, 0x4001A100, "IROM_MASK"],
-                  [0x40370000, 0x403E0000, "IRAM"],
-                  [0x600FE000, 0x60100000, "RTC_IRAM"],
-                  [0x42000000, 0x42800000, "IROM"],
-                  [0x50000000, 0x50002000, "RTC_DATA"]]
+    MEMORY_MAP = [
+        [0x00000000, 0x00010000, "PADDING"],
+        [0x3C000000, 0x3D000000, "DROM"],
+        [0x3D000000, 0x3E000000, "EXTRAM_DATA"],
+        [0x600FE000, 0x60100000, "RTC_DRAM"],
+        [0x3FC88000, 0x3FD00000, "BYTE_ACCESSIBLE"],
+        [0x3FC88000, 0x403E2000, "MEM_INTERNAL"],
+        [0x3FC88000, 0x3FD00000, "DRAM"],
+        [0x40000000, 0x4001A100, "IROM_MASK"],
+        [0x40370000, 0x403E0000, "IRAM"],
+        [0x600FE000, 0x60100000, "RTC_IRAM"],
+        [0x42000000, 0x42800000, "IROM"],
+        [0x50000000, 0x50002000, "RTC_DATA"],
+    ]
 
     def get_chip_description(self):
         return "ESP32-S3"
@@ -2009,12 +2331,14 @@ class ESP32S3ROM(ESP32ROM):
         if key_block < 0 or key_block > 5:
             raise FatalError("Valid key block numbers must be in range 0-5")
 
-        reg, shift = [(self.EFUSE_PURPOSE_KEY0_REG, self.EFUSE_PURPOSE_KEY0_SHIFT),
-                      (self.EFUSE_PURPOSE_KEY1_REG, self.EFUSE_PURPOSE_KEY1_SHIFT),
-                      (self.EFUSE_PURPOSE_KEY2_REG, self.EFUSE_PURPOSE_KEY2_SHIFT),
-                      (self.EFUSE_PURPOSE_KEY3_REG, self.EFUSE_PURPOSE_KEY3_SHIFT),
-                      (self.EFUSE_PURPOSE_KEY4_REG, self.EFUSE_PURPOSE_KEY4_SHIFT),
-                      (self.EFUSE_PURPOSE_KEY5_REG, self.EFUSE_PURPOSE_KEY5_SHIFT)][key_block]
+        reg, shift = [
+            (self.EFUSE_PURPOSE_KEY0_REG, self.EFUSE_PURPOSE_KEY0_SHIFT),
+            (self.EFUSE_PURPOSE_KEY1_REG, self.EFUSE_PURPOSE_KEY1_SHIFT),
+            (self.EFUSE_PURPOSE_KEY2_REG, self.EFUSE_PURPOSE_KEY2_SHIFT),
+            (self.EFUSE_PURPOSE_KEY3_REG, self.EFUSE_PURPOSE_KEY3_SHIFT),
+            (self.EFUSE_PURPOSE_KEY4_REG, self.EFUSE_PURPOSE_KEY4_SHIFT),
+            (self.EFUSE_PURPOSE_KEY5_REG, self.EFUSE_PURPOSE_KEY5_SHIFT),
+        ][key_block]
         return (self.read_reg(reg) >> shift) & 0xF
 
     def is_flash_encryption_key_valid(self):
@@ -2024,11 +2348,14 @@ class ESP32S3ROM(ESP32ROM):
         if any(p == self.PURPOSE_VAL_XTS_AES128_KEY for p in purposes):
             return True
 
-        return any(p == self.PURPOSE_VAL_XTS_AES256_KEY_1 for p in purposes) \
-            and any(p == self.PURPOSE_VAL_XTS_AES256_KEY_2 for p in purposes)
+        return any(p == self.PURPOSE_VAL_XTS_AES256_KEY_1 for p in purposes) and any(
+            p == self.PURPOSE_VAL_XTS_AES256_KEY_2 for p in purposes
+        )
 
     def override_vddsdio(self, new_voltage):
-        raise NotImplementedInROMError("VDD_SDIO overrides are not supported for ESP32-S3")
+        raise NotImplementedInROMError(
+            "VDD_SDIO overrides are not supported for ESP32-S3"
+        )
 
     def read_mac(self):
         mac0 = self.read_reg(self.MAC_EFUSE_REG)
@@ -2043,7 +2370,7 @@ class ESP32S3ROM(ESP32ROM):
         if self.secure_download_mode:
             return False  # can't detect native USB in secure download mode
         if not _cache:
-            buf_no = self.read_reg(self.UARTDEV_BUF_NO) & 0xff
+            buf_no = self.read_reg(self.UARTDEV_BUF_NO) & 0xFF
             _cache.append(buf_no == self.UARTDEV_BUF_NO_USB)
         return _cache[0]
 
@@ -2061,18 +2388,25 @@ class ESP32S3ROM(ESP32ROM):
             return
         strap_reg = self.read_reg(self.GPIO_STRAP_REG)
         force_dl_reg = self.read_reg(self.RTC_CNTL_OPTION1_REG)
-        if strap_reg & self.GPIO_STRAP_SPI_BOOT_MASK == 0 and force_dl_reg & self.RTC_CNTL_FORCE_DOWNLOAD_BOOT_MASK == 0:
-            print("WARNING: {} chip was placed into download mode using GPIO0.\n"
-                  "esptool.py can not exit the download mode over USB. "
-                  "To run the app, reset the chip manually.\n"
-                  "To suppress this note, set --after option to 'no_reset'.".format(self.get_chip_description()))
+        if (
+            strap_reg & self.GPIO_STRAP_SPI_BOOT_MASK == 0
+            and force_dl_reg & self.RTC_CNTL_FORCE_DOWNLOAD_BOOT_MASK == 0
+        ):
+            print(
+                "WARNING: {} chip was placed into download mode using GPIO0.\n"
+                "esptool.py can not exit the download mode over USB. "
+                "To run the app, reset the chip manually.\n"
+                "To suppress this note, set --after option to 'no_reset'.".format(
+                    self.get_chip_description()
+                )
+            )
             raise SystemExit(1)
 
     def hard_reset(self):
         if self.uses_usb():
             self._check_if_can_reset()
 
-        print('Hard resetting via RTS pin...')
+        print("Hard resetting via RTS pin...")
         self._setRTS(True)  # EN->LOW
         if self.uses_usb():
             # Give the chip some time to come out of reset, to be able to handle further DTR/RTS transitions
@@ -2087,7 +2421,7 @@ class ESP32S3BETA2ROM(ESP32S3ROM):
     CHIP_NAME = "ESP32-S3(beta2)"
     IMAGE_CHIP_ID = 4
 
-    CHIP_DETECT_MAGIC_VALUE = [0xeb004136]
+    CHIP_DETECT_MAGIC_VALUE = [0xEB004136]
 
     EFUSE_BASE = 0x6001A000  # BLOCK0 read base address
 
@@ -2102,14 +2436,14 @@ class ESP32C3ROM(ESP32ROM):
     FPGA_SLOW_BOOT = False
 
     IROM_MAP_START = 0x42000000
-    IROM_MAP_END   = 0x42800000
-    DROM_MAP_START = 0x3c000000
-    DROM_MAP_END   = 0x3c800000
+    IROM_MAP_END = 0x42800000
+    DROM_MAP_START = 0x3C000000
+    DROM_MAP_END = 0x3C800000
 
     SPI_REG_BASE = 0x60002000
-    SPI_USR_OFFS    = 0x18
-    SPI_USR1_OFFS   = 0x1C
-    SPI_USR2_OFFS   = 0x20
+    SPI_USR_OFFS = 0x18
+    SPI_USR1_OFFS = 0x1C
+    SPI_USR2_OFFS = 0x20
     SPI_MOSI_DLEN_OFFS = 0x24
     SPI_MISO_DLEN_OFFS = 0x28
     SPI_W0_OFFS = 0x58
@@ -2117,12 +2451,12 @@ class ESP32C3ROM(ESP32ROM):
     BOOTLOADER_FLASH_OFFSET = 0x0
 
     # Magic value for ESP32C3 eco 1+2 and ESP32C3 eco3 respectivly
-    CHIP_DETECT_MAGIC_VALUE = [0x6921506f, 0x1b31506f]
+    CHIP_DETECT_MAGIC_VALUE = [0x6921506F, 0x1B31506F]
 
-    UART_DATE_REG_ADDR = 0x60000000 + 0x7c
+    UART_DATE_REG_ADDR = 0x60000000 + 0x7C
 
     EFUSE_BASE = 0x60008800
-    MAC_EFUSE_REG  = EFUSE_BASE + 0x044
+    MAC_EFUSE_REG = EFUSE_BASE + 0x044
 
     EFUSE_RD_REG_BASE = EFUSE_BASE + 0x030  # BLOCK0 read base address
 
@@ -2144,21 +2478,23 @@ class ESP32C3ROM(ESP32ROM):
 
     PURPOSE_VAL_XTS_AES128_KEY = 4
 
-    GPIO_STRAP_REG = 0x3f404038
+    GPIO_STRAP_REG = 0x3F404038
 
     FLASH_ENCRYPTED_WRITE_ALIGN = 16
 
-    MEMORY_MAP = [[0x00000000, 0x00010000, "PADDING"],
-                  [0x3C000000, 0x3C800000, "DROM"],
-                  [0x3FC80000, 0x3FCE0000, "DRAM"],
-                  [0x3FC88000, 0x3FD00000, "BYTE_ACCESSIBLE"],
-                  [0x3FF00000, 0x3FF20000, "DROM_MASK"],
-                  [0x40000000, 0x40060000, "IROM_MASK"],
-                  [0x42000000, 0x42800000, "IROM"],
-                  [0x4037C000, 0x403E0000, "IRAM"],
-                  [0x50000000, 0x50002000, "RTC_IRAM"],
-                  [0x50000000, 0x50002000, "RTC_DRAM"],
-                  [0x600FE000, 0x60100000, "MEM_INTERNAL2"]]
+    MEMORY_MAP = [
+        [0x00000000, 0x00010000, "PADDING"],
+        [0x3C000000, 0x3C800000, "DROM"],
+        [0x3FC80000, 0x3FCE0000, "DRAM"],
+        [0x3FC88000, 0x3FD00000, "BYTE_ACCESSIBLE"],
+        [0x3FF00000, 0x3FF20000, "DROM_MASK"],
+        [0x40000000, 0x40060000, "IROM_MASK"],
+        [0x42000000, 0x42800000, "IROM"],
+        [0x4037C000, 0x403E0000, "IRAM"],
+        [0x50000000, 0x50002000, "RTC_IRAM"],
+        [0x50000000, 0x50002000, "RTC_DRAM"],
+        [0x600FE000, 0x60100000, "MEM_INTERNAL2"],
+    ]
 
     def get_pkg_version(self):
         num_word = 3
@@ -2190,7 +2526,9 @@ class ESP32C3ROM(ESP32ROM):
         return 40
 
     def override_vddsdio(self, new_voltage):
-        raise NotImplementedInROMError("VDD_SDIO overrides are not supported for ESP32-C3")
+        raise NotImplementedInROMError(
+            "VDD_SDIO overrides are not supported for ESP32-C3"
+        )
 
     def read_mac(self):
         mac0 = self.read_reg(self.MAC_EFUSE_REG)
@@ -2208,12 +2546,14 @@ class ESP32C3ROM(ESP32ROM):
         if key_block < 0 or key_block > 5:
             raise FatalError("Valid key block numbers must be in range 0-5")
 
-        reg, shift = [(self.EFUSE_PURPOSE_KEY0_REG, self.EFUSE_PURPOSE_KEY0_SHIFT),
-                      (self.EFUSE_PURPOSE_KEY1_REG, self.EFUSE_PURPOSE_KEY1_SHIFT),
-                      (self.EFUSE_PURPOSE_KEY2_REG, self.EFUSE_PURPOSE_KEY2_SHIFT),
-                      (self.EFUSE_PURPOSE_KEY3_REG, self.EFUSE_PURPOSE_KEY3_SHIFT),
-                      (self.EFUSE_PURPOSE_KEY4_REG, self.EFUSE_PURPOSE_KEY4_SHIFT),
-                      (self.EFUSE_PURPOSE_KEY5_REG, self.EFUSE_PURPOSE_KEY5_SHIFT)][key_block]
+        reg, shift = [
+            (self.EFUSE_PURPOSE_KEY0_REG, self.EFUSE_PURPOSE_KEY0_SHIFT),
+            (self.EFUSE_PURPOSE_KEY1_REG, self.EFUSE_PURPOSE_KEY1_SHIFT),
+            (self.EFUSE_PURPOSE_KEY2_REG, self.EFUSE_PURPOSE_KEY2_SHIFT),
+            (self.EFUSE_PURPOSE_KEY3_REG, self.EFUSE_PURPOSE_KEY3_SHIFT),
+            (self.EFUSE_PURPOSE_KEY4_REG, self.EFUSE_PURPOSE_KEY4_SHIFT),
+            (self.EFUSE_PURPOSE_KEY5_REG, self.EFUSE_PURPOSE_KEY5_SHIFT),
+        ][key_block]
         return (self.read_reg(reg) >> shift) & 0xF
 
     def is_flash_encryption_key_valid(self):
@@ -2228,26 +2568,26 @@ class ESP32H2ROM(ESP32ROM):
     IMAGE_CHIP_ID = 10
 
     IROM_MAP_START = 0x42000000
-    IROM_MAP_END   = 0x42800000
-    DROM_MAP_START = 0x3c000000
-    DROM_MAP_END   = 0x3c800000
+    IROM_MAP_END = 0x42800000
+    DROM_MAP_START = 0x3C000000
+    DROM_MAP_END = 0x3C800000
 
     SPI_REG_BASE = 0x60002000
-    SPI_USR_OFFS    = 0x18
-    SPI_USR1_OFFS   = 0x1C
-    SPI_USR2_OFFS   = 0x20
+    SPI_USR_OFFS = 0x18
+    SPI_USR1_OFFS = 0x1C
+    SPI_USR2_OFFS = 0x20
     SPI_MOSI_DLEN_OFFS = 0x24
     SPI_MISO_DLEN_OFFS = 0x28
     SPI_W0_OFFS = 0x58
 
     BOOTLOADER_FLASH_OFFSET = 0x0
 
-    CHIP_DETECT_MAGIC_VALUE = [0xca26cc22]
+    CHIP_DETECT_MAGIC_VALUE = [0xCA26CC22]
 
-    UART_DATE_REG_ADDR = 0x60000000 + 0x7c
+    UART_DATE_REG_ADDR = 0x60000000 + 0x7C
 
     EFUSE_BASE = 0x6001A000
-    MAC_EFUSE_REG  = EFUSE_BASE + 0x044
+    MAC_EFUSE_REG = EFUSE_BASE + 0x044
 
     EFUSE_RD_REG_BASE = EFUSE_BASE + 0x030  # BLOCK0 read base address
 
@@ -2269,7 +2609,7 @@ class ESP32H2ROM(ESP32ROM):
 
     PURPOSE_VAL_XTS_AES128_KEY = 4
 
-    GPIO_STRAP_REG = 0x3f404038
+    GPIO_STRAP_REG = 0x3F404038
 
     FLASH_ENCRYPTED_WRITE_ALIGN = 16
 
@@ -2304,7 +2644,9 @@ class ESP32H2ROM(ESP32ROM):
         return 40
 
     def override_vddsdio(self, new_voltage):
-        raise NotImplementedInROMError("VDD_SDIO overrides are not supported for ESP32-H2")
+        raise NotImplementedInROMError(
+            "VDD_SDIO overrides are not supported for ESP32-H2"
+        )
 
     def read_mac(self):
         mac0 = self.read_reg(self.MAC_EFUSE_REG)
@@ -2322,12 +2664,14 @@ class ESP32H2ROM(ESP32ROM):
         if key_block < 0 or key_block > 5:
             raise FatalError("Valid key block numbers must be in range 0-5")
 
-        reg, shift = [(self.EFUSE_PURPOSE_KEY0_REG, self.EFUSE_PURPOSE_KEY0_SHIFT),
-                      (self.EFUSE_PURPOSE_KEY1_REG, self.EFUSE_PURPOSE_KEY1_SHIFT),
-                      (self.EFUSE_PURPOSE_KEY2_REG, self.EFUSE_PURPOSE_KEY2_SHIFT),
-                      (self.EFUSE_PURPOSE_KEY3_REG, self.EFUSE_PURPOSE_KEY3_SHIFT),
-                      (self.EFUSE_PURPOSE_KEY4_REG, self.EFUSE_PURPOSE_KEY4_SHIFT),
-                      (self.EFUSE_PURPOSE_KEY5_REG, self.EFUSE_PURPOSE_KEY5_SHIFT)][key_block]
+        reg, shift = [
+            (self.EFUSE_PURPOSE_KEY0_REG, self.EFUSE_PURPOSE_KEY0_SHIFT),
+            (self.EFUSE_PURPOSE_KEY1_REG, self.EFUSE_PURPOSE_KEY1_SHIFT),
+            (self.EFUSE_PURPOSE_KEY2_REG, self.EFUSE_PURPOSE_KEY2_SHIFT),
+            (self.EFUSE_PURPOSE_KEY3_REG, self.EFUSE_PURPOSE_KEY3_SHIFT),
+            (self.EFUSE_PURPOSE_KEY4_REG, self.EFUSE_PURPOSE_KEY4_SHIFT),
+            (self.EFUSE_PURPOSE_KEY5_REG, self.EFUSE_PURPOSE_KEY5_SHIFT),
+        ][key_block]
         return (self.read_reg(reg) >> shift) & 0xF
 
     def is_flash_encryption_key_valid(self):
@@ -2341,7 +2685,7 @@ class ESP32C6BETAROM(ESP32C3ROM):
     CHIP_NAME = "ESP32-C6(beta)"
     IMAGE_CHIP_ID = 7
 
-    CHIP_DETECT_MAGIC_VALUE = [0x0da1806f]
+    CHIP_DETECT_MAGIC_VALUE = [0x0DA1806F]
 
     UART_DATE_REG_ADDR = 0x00000500
 
@@ -2355,8 +2699,8 @@ class ESP32C6BETAROM(ESP32C3ROM):
 
 
 class ESP32StubLoader(ESP32ROM):
-    """ Access class for ESP32 stub loader, runs on top of ROM.
-    """
+    """Access class for ESP32 stub loader, runs on top of ROM."""
+
     FLASH_WRITE_SIZE = 0x4000  # matches MAX_WRITE_BLOCK in stub_loader.c
     STATUS_BYTES_LENGTH = 2  # same as ESP8266, different to ESP32 ROM
     IS_STUB = True
@@ -2372,11 +2716,12 @@ ESP32ROM.STUB_CLASS = ESP32StubLoader
 
 
 class ESP32S2StubLoader(ESP32S2ROM):
-    """ Access class for ESP32-S2 stub loader, runs on top of ROM.
+    """Access class for ESP32-S2 stub loader, runs on top of ROM.
 
     (Basically the same as ESP32StubLoader, but different base class.
     Can possibly be made into a mixin.)
     """
+
     FLASH_WRITE_SIZE = 0x4000  # matches MAX_WRITE_BLOCK in stub_loader.c
     STATUS_BYTES_LENGTH = 2  # same as ESP8266, different to ESP32 ROM
     IS_STUB = True
@@ -2396,11 +2741,12 @@ ESP32S2ROM.STUB_CLASS = ESP32S2StubLoader
 
 
 class ESP32S3BETA2StubLoader(ESP32S3BETA2ROM):
-    """ Access class for ESP32S3 stub loader, runs on top of ROM.
+    """Access class for ESP32S3 stub loader, runs on top of ROM.
 
     (Basically the same as ESP32StubLoader, but different base class.
     Can possibly be made into a mixin.)
     """
+
     FLASH_WRITE_SIZE = 0x4000  # matches MAX_WRITE_BLOCK in stub_loader.c
     STATUS_BYTES_LENGTH = 2  # same as ESP8266, different to ESP32 ROM
     IS_STUB = True
@@ -2416,11 +2762,12 @@ ESP32S3BETA2ROM.STUB_CLASS = ESP32S3BETA2StubLoader
 
 
 class ESP32S3StubLoader(ESP32S3ROM):
-    """ Access class for ESP32S3 stub loader, runs on top of ROM.
+    """Access class for ESP32S3 stub loader, runs on top of ROM.
 
     (Basically the same as ESP32StubLoader, but different base class.
     Can possibly be made into a mixin.)
     """
+
     FLASH_WRITE_SIZE = 0x4000  # matches MAX_WRITE_BLOCK in stub_loader.c
     STATUS_BYTES_LENGTH = 2  # same as ESP8266, different to ESP32 ROM
     IS_STUB = True
@@ -2440,11 +2787,12 @@ ESP32S3ROM.STUB_CLASS = ESP32S3StubLoader
 
 
 class ESP32C3StubLoader(ESP32C3ROM):
-    """ Access class for ESP32C3 stub loader, runs on top of ROM.
+    """Access class for ESP32C3 stub loader, runs on top of ROM.
 
     (Basically the same as ESP32StubLoader, but different base class.
     Can possibly be made into a mixin.)
     """
+
     FLASH_WRITE_SIZE = 0x4000  # matches MAX_WRITE_BLOCK in stub_loader.c
     STATUS_BYTES_LENGTH = 2  # same as ESP8266, different to ESP32 ROM
     IS_STUB = True
@@ -2460,11 +2808,12 @@ ESP32C3ROM.STUB_CLASS = ESP32C3StubLoader
 
 
 class ESP32H2StubLoader(ESP32H2ROM):
-    """ Access class for ESP32H2 stub loader, runs on top of ROM.
+    """Access class for ESP32H2 stub loader, runs on top of ROM.
 
     (Basically the same as ESP32StubLoader, but different base class.
     Can possibly be made into a mixin.)
     """
+
     FLASH_WRITE_SIZE = 0x4000  # matches MAX_WRITE_BLOCK in stub_loader.c
     STATUS_BYTES_LENGTH = 2  # same as ESP8266, different to ESP32 ROM
     IS_STUB = True
@@ -2480,26 +2829,26 @@ ESP32H2ROM.STUB_CLASS = ESP32H2StubLoader
 
 
 class ESPBOOTLOADER(object):
-    """ These are constants related to software ESP8266 bootloader, working with 'v2' image files """
+    """These are constants related to software ESP8266 bootloader, working with 'v2' image files"""
 
     # First byte of the "v2" application image
-    IMAGE_V2_MAGIC = 0xea
+    IMAGE_V2_MAGIC = 0xEA
 
     # First 'segment' value in a "v2" application image, appears to be a constant version value?
     IMAGE_V2_SEGMENT = 4
 
 
 def LoadFirmwareImage(chip, filename):
-    """ Load a firmware image. Can be for any supported SoC.
+    """Load a firmware image. Can be for any supported SoC.
 
-        ESP8266 images will be examined to determine if they are original ROM firmware images (ESP8266ROMFirmwareImage)
-        or "v2" OTA bootloader images.
+    ESP8266 images will be examined to determine if they are original ROM firmware images (ESP8266ROMFirmwareImage)
+    or "v2" OTA bootloader images.
 
-        Returns a BaseFirmwareImage subclass, either ESP8266ROMFirmwareImage (v1) or ESP8266V2FirmwareImage (v2).
+    Returns a BaseFirmwareImage subclass, either ESP8266ROMFirmwareImage (v1) or ESP8266V2FirmwareImage (v2).
     """
     chip = chip.lower().replace("-", "")
-    with open(filename, 'rb') as f:
-        if chip == 'esp32':
+    with open(filename, "rb") as f:
+        if chip == "esp32":
             return ESP32FirmwareImage(f)
         elif chip == "esp32s2":
             return ESP32S2FirmwareImage(f)
@@ -2507,11 +2856,11 @@ def LoadFirmwareImage(chip, filename):
             return ESP32S3BETA2FirmwareImage(f)
         elif chip == "esp32s3":
             return ESP32S3FirmwareImage(f)
-        elif chip == 'esp32c3':
+        elif chip == "esp32c3":
             return ESP32C3FirmwareImage(f)
-        elif chip == 'esp32c6beta':
+        elif chip == "esp32c6beta":
             return ESP32C6BETAFirmwareImage(f)
-        elif chip == 'esp32h2':
+        elif chip == "esp32h2":
             return ESP32H2FirmwareImage(f)
         else:  # Otherwise, ESP8266 so look at magic to determine the image type
             magic = ord(f.read(1))
@@ -2525,25 +2874,28 @@ def LoadFirmwareImage(chip, filename):
 
 
 class ImageSegment(object):
-    """ Wrapper class for a segment in an ESP image
-    (very similar to a section in an ELFImage also) """
+    """Wrapper class for a segment in an ESP image
+    (very similar to a section in an ELFImage also)"""
+
     def __init__(self, addr, data, file_offs=None):
         self.addr = addr
         self.data = data
         self.file_offs = file_offs
         self.include_in_checksum = True
         if self.addr != 0:
-            self.pad_to_alignment(4)  # pad all "real" ImageSegments 4 byte aligned length
+            self.pad_to_alignment(
+                4
+            )  # pad all "real" ImageSegments 4 byte aligned length
 
     def copy_with_new_addr(self, new_addr):
-        """ Return a new ImageSegment with same data, but mapped at
-        a new address. """
+        """Return a new ImageSegment with same data, but mapped at
+        a new address."""
         return ImageSegment(new_addr, self.data, 0)
 
     def split_image(self, split_len):
-        """ Return a new ImageSegment which splits "split_len" bytes
+        """Return a new ImageSegment which splits "split_len" bytes
         from the beginning of the data. Remaining bytes are kept in
-        this segment object (and the start address is adjusted to match.) """
+        this segment object (and the start address is adjusted to match.)"""
         result = copy.copy(self)
         result.data = self.data[:split_len]
         self.data = self.data[split_len:]
@@ -2563,15 +2915,20 @@ class ImageSegment(object):
         Return a list describing the memory type(s) that is covered by this
         segment's start address.
         """
-        return [map_range[2] for map_range in image.ROM_LOADER.MEMORY_MAP if map_range[0] <= self.addr < map_range[1]]
+        return [
+            map_range[2]
+            for map_range in image.ROM_LOADER.MEMORY_MAP
+            if map_range[0] <= self.addr < map_range[1]
+        ]
 
     def pad_to_alignment(self, alignment):
-        self.data = pad_to(self.data, alignment, b'\x00')
+        self.data = pad_to(self.data, alignment, b"\x00")
 
 
 class ELFSection(ImageSegment):
-    """ Wrapper class for a section in an ELF image, has a section
-    name as well as the common properties of an ImageSegment. """
+    """Wrapper class for a section in an ELF image, has a section
+    name as well as the common properties of an ImageSegment."""
+
     def __init__(self, name, addr, data):
         super(ELFSection, self).__init__(addr, data)
         self.name = name.decode("utf-8")
@@ -2585,6 +2942,7 @@ class BaseFirmwareImage(object):
     SHA256_DIGEST_LEN = 32
 
     """ Base class with common firmware image functions """
+
     def __init__(self):
         self.segments = []
         self.entrypoint = 0
@@ -2592,73 +2950,97 @@ class BaseFirmwareImage(object):
         self.elf_sha256_offset = 0
 
     def load_common_header(self, load_file, expected_magic):
-        (magic, segments, self.flash_mode, self.flash_size_freq, self.entrypoint) = struct.unpack('<BBBBI', load_file.read(8))
+        (magic, segments, self.flash_mode, self.flash_size_freq, self.entrypoint) = (
+            struct.unpack("<BBBBI", load_file.read(8))
+        )
 
         if magic != expected_magic:
-            raise FatalError('Invalid firmware image magic=0x%x' % (magic))
+            raise FatalError("Invalid firmware image magic=0x%x" % (magic))
         return segments
 
     def verify(self):
         if len(self.segments) > 16:
-            raise FatalError('Invalid segment count %d (max 16). Usually this indicates a linker script problem.' % len(self.segments))
+            raise FatalError(
+                "Invalid segment count %d (max 16). Usually this indicates a linker script problem."
+                % len(self.segments)
+            )
 
     def load_segment(self, f, is_irom_segment=False):
-        """ Load the next segment from the image file """
+        """Load the next segment from the image file"""
         file_offs = f.tell()
-        (offset, size) = struct.unpack('<II', f.read(8))
+        (offset, size) = struct.unpack("<II", f.read(8))
         self.warn_if_unusual_segment(offset, size, is_irom_segment)
         segment_data = f.read(size)
         if len(segment_data) < size:
-            raise FatalError('End of file reading segment 0x%x, length %d (actual length %d)' % (offset, size, len(segment_data)))
+            raise FatalError(
+                "End of file reading segment 0x%x, length %d (actual length %d)"
+                % (offset, size, len(segment_data))
+            )
         segment = ImageSegment(offset, segment_data, file_offs)
         self.segments.append(segment)
         return segment
 
     def warn_if_unusual_segment(self, offset, size, is_irom_segment):
         if not is_irom_segment:
-            if offset > 0x40200000 or offset < 0x3ffe0000 or size > 65536:
-                print('WARNING: Suspicious segment 0x%x, length %d' % (offset, size))
+            if offset > 0x40200000 or offset < 0x3FFE0000 or size > 65536:
+                print("WARNING: Suspicious segment 0x%x, length %d" % (offset, size))
 
     def maybe_patch_segment_data(self, f, segment_data):
         """If SHA256 digest of the ELF file needs to be inserted into this segment, do so. Returns segment data."""
         segment_len = len(segment_data)
         file_pos = f.tell()  # file_pos is position in the .bin file
-        if self.elf_sha256_offset >= file_pos and self.elf_sha256_offset < file_pos + segment_len:
+        if (
+            self.elf_sha256_offset >= file_pos
+            and self.elf_sha256_offset < file_pos + segment_len
+        ):
             # SHA256 digest needs to be patched into this binary segment,
             # calculate offset of the digest inside the binary segment.
             patch_offset = self.elf_sha256_offset - file_pos
             # Sanity checks
-            if patch_offset < self.SEG_HEADER_LEN or patch_offset + self.SHA256_DIGEST_LEN > segment_len:
-                raise FatalError('Cannot place SHA256 digest on segment boundary'
-                                 '(elf_sha256_offset=%d, file_pos=%d, segment_size=%d)' %
-                                 (self.elf_sha256_offset, file_pos, segment_len))
+            if (
+                patch_offset < self.SEG_HEADER_LEN
+                or patch_offset + self.SHA256_DIGEST_LEN > segment_len
+            ):
+                raise FatalError(
+                    "Cannot place SHA256 digest on segment boundary"
+                    "(elf_sha256_offset=%d, file_pos=%d, segment_size=%d)"
+                    % (self.elf_sha256_offset, file_pos, segment_len)
+                )
             # offset relative to the data part
             patch_offset -= self.SEG_HEADER_LEN
-            if segment_data[patch_offset:patch_offset + self.SHA256_DIGEST_LEN] != b'\x00' * self.SHA256_DIGEST_LEN:
-                raise FatalError('Contents of segment at SHA256 digest offset 0x%x are not all zero. Refusing to overwrite.' %
-                                 self.elf_sha256_offset)
-            assert(len(self.elf_sha256) == self.SHA256_DIGEST_LEN)
-            segment_data = segment_data[0:patch_offset] + self.elf_sha256 + \
-                segment_data[patch_offset + self.SHA256_DIGEST_LEN:]
+            if (
+                segment_data[patch_offset : patch_offset + self.SHA256_DIGEST_LEN]
+                != b"\x00" * self.SHA256_DIGEST_LEN
+            ):
+                raise FatalError(
+                    "Contents of segment at SHA256 digest offset 0x%x are not all zero. Refusing to overwrite."
+                    % self.elf_sha256_offset
+                )
+            assert len(self.elf_sha256) == self.SHA256_DIGEST_LEN
+            segment_data = (
+                segment_data[0:patch_offset]
+                + self.elf_sha256
+                + segment_data[patch_offset + self.SHA256_DIGEST_LEN :]
+            )
         return segment_data
 
     def save_segment(self, f, segment, checksum=None):
-        """ Save the next segment to the image file, return next checksum value if provided """
+        """Save the next segment to the image file, return next checksum value if provided"""
         segment_data = self.maybe_patch_segment_data(f, segment.data)
-        f.write(struct.pack('<II', segment.addr, len(segment_data)))
+        f.write(struct.pack("<II", segment.addr, len(segment_data)))
         f.write(segment_data)
         if checksum is not None:
             return ESPLoader.checksum(segment_data, checksum)
 
     def read_checksum(self, f):
-        """ Return ESPLoader checksum from end of just-read image """
+        """Return ESPLoader checksum from end of just-read image"""
         # Skip the padding. The checksum is stored in the last byte so that the
         # file is a multiple of 16 bytes.
         align_file_position(f, 16)
         return ord(f.read(1))
 
     def calculate_checksum(self):
-        """ Calculate checksum of loaded image, based on segments in
+        """Calculate checksum of loaded image, based on segments in
         segment array.
         """
         checksum = ESPLoader.ESP_CHECKSUM_MAGIC
@@ -2668,16 +3050,24 @@ class BaseFirmwareImage(object):
         return checksum
 
     def append_checksum(self, f, checksum):
-        """ Append ESPLoader checksum to the just-written image """
+        """Append ESPLoader checksum to the just-written image"""
         align_file_position(f, 16)
-        f.write(struct.pack(b'B', checksum))
+        f.write(struct.pack(b"B", checksum))
 
     def write_common_header(self, f, segments):
-        f.write(struct.pack('<BBBBI', ESPLoader.ESP_IMAGE_MAGIC, len(segments),
-                            self.flash_mode, self.flash_size_freq, self.entrypoint))
+        f.write(
+            struct.pack(
+                "<BBBBI",
+                ESPLoader.ESP_IMAGE_MAGIC,
+                len(segments),
+                self.flash_mode,
+                self.flash_size_freq,
+                self.entrypoint,
+            )
+        )
 
     def is_irom_addr(self, addr):
-        """ Returns True if an address starts in the irom region.
+        """Returns True if an address starts in the irom region.
         Valid for ESP8266 only.
         """
         return ESP8266ROM.IROM_MAP_START <= addr < ESP8266ROM.IROM_MAP_END
@@ -2686,7 +3076,10 @@ class BaseFirmwareImage(object):
         irom_segments = [s for s in self.segments if self.is_irom_addr(s.addr)]
         if len(irom_segments) > 0:
             if len(irom_segments) != 1:
-                raise FatalError('Found %d segments that could be irom0. Bad ELF file?' % len(irom_segments))
+                raise FatalError(
+                    "Found %d segments that could be irom0. Bad ELF file?"
+                    % len(irom_segments)
+                )
             return irom_segments[0]
         return None
 
@@ -2705,9 +3098,13 @@ class BaseFirmwareImage(object):
             # merged in
             elem = self.segments[i - 1]
             next_elem = self.segments[i]
-            if all((elem.get_memory_type(self) == next_elem.get_memory_type(self),
+            if all(
+                (
+                    elem.get_memory_type(self) == next_elem.get_memory_type(self),
                     elem.include_in_checksum == next_elem.include_in_checksum,
-                    next_elem.addr == elem.addr + len(elem.data))):
+                    next_elem.addr == elem.addr + len(elem.data),
+                )
+            ):
                 # Merge any segment that ends where the next one starts, without spanning memory types
                 #
                 # (don't 'pad' any gaps here as they may be excluded from the image due to 'noinit'
@@ -2731,7 +3128,7 @@ class BaseFirmwareImage(object):
 
 
 class ESP8266ROMFirmwareImage(BaseFirmwareImage):
-    """ 'Version 1' firmware image, segments loaded directly by the ROM bootloader. """
+    """'Version 1' firmware image, segments loaded directly by the ROM bootloader."""
 
     ROM_LOADER = ESP8266ROM
 
@@ -2751,20 +3148,24 @@ class ESP8266ROMFirmwareImage(BaseFirmwareImage):
             self.verify()
 
     def default_output_name(self, input_file):
-        """ Derive a default output name from the ELF name. """
-        return input_file + '-'
+        """Derive a default output name from the ELF name."""
+        return input_file + "-"
 
     def save(self, basename):
-        """ Save a set of V1 images for flashing. Parameter is a base filename. """
+        """Save a set of V1 images for flashing. Parameter is a base filename."""
         # IROM data goes in its own plain binary file
         irom_segment = self.get_irom_segment()
         if irom_segment is not None:
-            with open("%s0x%05x.bin" % (basename, irom_segment.addr - ESP8266ROM.IROM_MAP_START), "wb") as f:
+            with open(
+                "%s0x%05x.bin"
+                % (basename, irom_segment.addr - ESP8266ROM.IROM_MAP_START),
+                "wb",
+            ) as f:
                 f.write(irom_segment.data)
 
         # everything but IROM goes at 0x00000 in an image file
         normal_segments = self.get_non_irom_segments()
-        with open("%s0x00000.bin" % basename, 'wb') as f:
+        with open("%s0x00000.bin" % basename, "wb") as f:
             self.write_common_header(f, normal_segments)
             checksum = ESPLoader.ESP_CHECKSUM_MAGIC
             for segment in normal_segments:
@@ -2776,8 +3177,8 @@ ESP8266ROM.BOOTLOADER_IMAGE = ESP8266ROMFirmwareImage
 
 
 class ESP8266V2FirmwareImage(BaseFirmwareImage):
-    """ 'Version 2' firmware image, segments loaded by software bootloader stub
-        (ie Espressif bootloader or rboot)
+    """'Version 2' firmware image, segments loaded by software bootloader stub
+    (ie Espressif bootloader or rboot)
     """
 
     ROM_LOADER = ESP8266ROM
@@ -2789,7 +3190,10 @@ class ESP8266V2FirmwareImage(BaseFirmwareImage):
             segments = self.load_common_header(load_file, ESPBOOTLOADER.IMAGE_V2_MAGIC)
             if segments != ESPBOOTLOADER.IMAGE_V2_SEGMENT:
                 # segment count is not really segment count here, but we expect to see '4'
-                print('Warning: V2 header has unexpected "segment" count %d (usually 4)' % segments)
+                print(
+                    'Warning: V2 header has unexpected "segment" count %d (usually 4)'
+                    % segments
+                )
 
             # irom segment comes before the second header
             #
@@ -2807,14 +3211,20 @@ class ESP8266V2FirmwareImage(BaseFirmwareImage):
             segments = self.load_common_header(load_file, ESPLoader.ESP_IMAGE_MAGIC)
 
             if first_flash_mode != self.flash_mode:
-                print('WARNING: Flash mode value in first header (0x%02x) disagrees with second (0x%02x). Using second value.'
-                      % (first_flash_mode, self.flash_mode))
+                print(
+                    "WARNING: Flash mode value in first header (0x%02x) disagrees with second (0x%02x). Using second value."
+                    % (first_flash_mode, self.flash_mode)
+                )
             if first_flash_size_freq != self.flash_size_freq:
-                print('WARNING: Flash size/freq value in first header (0x%02x) disagrees with second (0x%02x). Using second value.'
-                      % (first_flash_size_freq, self.flash_size_freq))
+                print(
+                    "WARNING: Flash size/freq value in first header (0x%02x) disagrees with second (0x%02x). Using second value."
+                    % (first_flash_size_freq, self.flash_size_freq)
+                )
             if first_entrypoint != self.entrypoint:
-                print('WARNING: Entrypoint address in first header (0x%08x) disagrees with second header (0x%08x). Using second value.'
-                      % (first_entrypoint, self.entrypoint))
+                print(
+                    "WARNING: Entrypoint address in first header (0x%08x) disagrees with second header (0x%08x). Using second value."
+                    % (first_entrypoint, self.entrypoint)
+                )
 
             # load all the usual segments
             for _ in range(segments):
@@ -2824,26 +3234,38 @@ class ESP8266V2FirmwareImage(BaseFirmwareImage):
             self.verify()
 
     def default_output_name(self, input_file):
-        """ Derive a default output name from the ELF name. """
+        """Derive a default output name from the ELF name."""
         irom_segment = self.get_irom_segment()
         if irom_segment is not None:
             irom_offs = irom_segment.addr - ESP8266ROM.IROM_MAP_START
         else:
             irom_offs = 0
-        return "%s-0x%05x.bin" % (os.path.splitext(input_file)[0],
-                                  irom_offs & ~(ESPLoader.FLASH_SECTOR_SIZE - 1))
+        return "%s-0x%05x.bin" % (
+            os.path.splitext(input_file)[0],
+            irom_offs & ~(ESPLoader.FLASH_SECTOR_SIZE - 1),
+        )
 
     def save(self, filename):
-        with open(filename, 'wb') as f:
+        with open(filename, "wb") as f:
             # Save first header for irom0 segment
-            f.write(struct.pack(b'<BBBBI', ESPBOOTLOADER.IMAGE_V2_MAGIC, ESPBOOTLOADER.IMAGE_V2_SEGMENT,
-                                self.flash_mode, self.flash_size_freq, self.entrypoint))
+            f.write(
+                struct.pack(
+                    b"<BBBBI",
+                    ESPBOOTLOADER.IMAGE_V2_MAGIC,
+                    ESPBOOTLOADER.IMAGE_V2_SEGMENT,
+                    self.flash_mode,
+                    self.flash_size_freq,
+                    self.entrypoint,
+                )
+            )
 
             irom_segment = self.get_irom_segment()
             if irom_segment is not None:
                 # save irom0 segment, make sure it has load addr 0 in the file
                 irom_segment = irom_segment.copy_with_new_addr(0)
-                irom_segment.pad_to_alignment(16)  # irom_segment must end on a 16 byte boundary
+                irom_segment.pad_to_alignment(
+                    16
+                )  # irom_segment must end on a 16 byte boundary
                 self.save_segment(f, irom_segment)
 
             # second header, matches V1 header and contains loadable segments
@@ -2856,10 +3278,10 @@ class ESP8266V2FirmwareImage(BaseFirmwareImage):
 
         # calculate a crc32 of entire file and append
         # (algorithm used by recent 8266 SDK bootloaders)
-        with open(filename, 'rb') as f:
+        with open(filename, "rb") as f:
             crc = esp8266_crc32(f.read())
-        with open(filename, 'ab') as f:
-            f.write(struct.pack(b'<I', crc))
+        with open(filename, "ab") as f:
+            f.write(struct.pack(b"<I", crc))
 
 
 # Backwards compatibility for previous API, remove in esptool.py V3
@@ -2879,7 +3301,7 @@ def esp8266_crc32(data):
 
 
 class ESP32FirmwareImage(BaseFirmwareImage):
-    """ ESP32 firmware image is very similar to V1 ESP8266 image,
+    """ESP32 firmware image is very similar to V1 ESP8266 image,
     except with an additional 16 byte reserved header at top of image,
     and because of new flash mapping capabilities the flash-mapped regions
     can be placed in the normal image (just @ 64kB padded offsets).
@@ -2936,11 +3358,12 @@ class ESP32FirmwareImage(BaseFirmwareImage):
             self.verify()
 
     def is_flash_addr(self, addr):
-        return (self.ROM_LOADER.IROM_MAP_START <= addr < self.ROM_LOADER.IROM_MAP_END) \
-            or (self.ROM_LOADER.DROM_MAP_START <= addr < self.ROM_LOADER.DROM_MAP_END)
+        return (
+            self.ROM_LOADER.IROM_MAP_START <= addr < self.ROM_LOADER.IROM_MAP_END
+        ) or (self.ROM_LOADER.DROM_MAP_START <= addr < self.ROM_LOADER.DROM_MAP_END)
 
     def default_output_name(self, input_file):
-        """ Derive a default output name from the ELF name. """
+        """Derive a default output name from the ELF name."""
         return "%s.bin" % (os.path.splitext(input_file)[0])
 
     def warn_if_unusual_segment(self, offset, size, is_irom_segment):
@@ -2958,8 +3381,16 @@ class ESP32FirmwareImage(BaseFirmwareImage):
             checksum = ESPLoader.ESP_CHECKSUM_MAGIC
 
             # split segments into flash-mapped vs ram-loaded, and take copies so we can mutate them
-            flash_segments = [copy.deepcopy(s) for s in sorted(self.segments, key=lambda s:s.addr) if self.is_flash_addr(s.addr)]
-            ram_segments = [copy.deepcopy(s) for s in sorted(self.segments, key=lambda s:s.addr) if not self.is_flash_addr(s.addr)]
+            flash_segments = [
+                copy.deepcopy(s)
+                for s in sorted(self.segments, key=lambda s: s.addr)
+                if self.is_flash_addr(s.addr)
+            ]
+            ram_segments = [
+                copy.deepcopy(s)
+                for s in sorted(self.segments, key=lambda s: s.addr)
+                if not self.is_flash_addr(s.addr)
+            ]
 
             # check for multiple ELF sections that are mapped in the same flash mapping region.
             # this is usually a sign of a broken linker script, but if you have a legitimate
@@ -2968,9 +3399,13 @@ class ESP32FirmwareImage(BaseFirmwareImage):
                 last_addr = flash_segments[0].addr
                 for segment in flash_segments[1:]:
                     if segment.addr // self.IROM_ALIGN == last_addr // self.IROM_ALIGN:
-                        raise FatalError(("Segment loaded at 0x%08x lands in same 64KB flash mapping as segment loaded at 0x%08x. "
-                                          "Can't generate binary. Suggest changing linker script or ELF to merge sections.") %
-                                         (segment.addr, last_addr))
+                        raise FatalError(
+                            (
+                                "Segment loaded at 0x%08x lands in same 64KB flash mapping as segment loaded at 0x%08x. "
+                                "Can't generate binary. Suggest changing linker script or ELF to merge sections."
+                            )
+                            % (segment.addr, last_addr)
+                        )
                     last_addr = segment.addr
 
             def get_alignment_data_needed(segment):
@@ -3001,12 +3436,14 @@ class ESP32FirmwareImage(BaseFirmwareImage):
                         if len(ram_segments[0].data) == 0:
                             ram_segments.pop(0)
                     else:
-                        pad_segment = ImageSegment(0, b'\x00' * pad_len, f.tell())
+                        pad_segment = ImageSegment(0, b"\x00" * pad_len, f.tell())
                     checksum = self.save_segment(f, pad_segment, checksum)
                     total_segments += 1
                 else:
                     # write the flash segment
-                    assert (f.tell() + 8) % self.IROM_ALIGN == segment.addr % self.IROM_ALIGN
+                    assert (
+                        f.tell() + 8
+                    ) % self.IROM_ALIGN == segment.addr % self.IROM_ALIGN
                     checksum = self.save_flash_segment(f, segment, checksum)
                     flash_segments.pop(0)
                     total_segments += 1
@@ -3020,18 +3457,22 @@ class ESP32FirmwareImage(BaseFirmwareImage):
                 # pad the image so that after signing it will end on a a 64KB boundary.
                 # This ensures all mapped flash content will be verified.
                 if not self.append_digest:
-                    raise FatalError("secure_pad only applies if a SHA-256 digest is also appended to the image")
+                    raise FatalError(
+                        "secure_pad only applies if a SHA-256 digest is also appended to the image"
+                    )
                 align_past = (f.tell() + self.SEG_HEADER_LEN) % self.IROM_ALIGN
                 # 16 byte aligned checksum (force the alignment to simplify calculations)
                 checksum_space = 16
-                if self.secure_pad == '1':
+                if self.secure_pad == "1":
                     # after checksum: SHA-256 digest + (to be added by signing process) version, signature + 12 trailing bytes due to alignment
                     space_after_checksum = 32 + 4 + 64 + 12
-                elif self.secure_pad == '2':  # Secure Boot V2
+                elif self.secure_pad == "2":  # Secure Boot V2
                     # after checksum: SHA-256 digest + signature sector, but we place signature sector after the 64KB boundary
                     space_after_checksum = 32
-                pad_len = (self.IROM_ALIGN - align_past - checksum_space - space_after_checksum) % self.IROM_ALIGN
-                pad_segment = ImageSegment(0, b'\x00' * pad_len, f.tell())
+                pad_len = (
+                    self.IROM_ALIGN - align_past - checksum_space - space_after_checksum
+                ) % self.IROM_ALIGN
+                pad_segment = ImageSegment(0, b"\x00" * pad_len, f.tell())
 
                 checksum = self.save_segment(f, pad_segment, checksum)
                 total_segments += 1
@@ -3058,24 +3499,26 @@ class ESP32FirmwareImage(BaseFirmwareImage):
                 digest.update(f.read(image_length))
                 f.write(digest.digest())
 
-            with open(filename, 'wb') as real_file:
+            with open(filename, "wb") as real_file:
                 real_file.write(f.getvalue())
 
     def save_flash_segment(self, f, segment, checksum=None):
-        """ Save the next segment to the image file, return next checksum value if provided """
+        """Save the next segment to the image file, return next checksum value if provided"""
         segment_end_pos = f.tell() + len(segment.data) + self.SEG_HEADER_LEN
         segment_len_remainder = segment_end_pos % self.IROM_ALIGN
         if segment_len_remainder < 0x24:
             # Work around a bug in ESP-IDF 2nd stage bootloader, that it didn't map the
             # last MMU page, if an IROM/DROM segment was < 0x24 bytes over the page boundary.
-            segment.data += b'\x00' * (0x24 - segment_len_remainder)
+            segment.data += b"\x00" * (0x24 - segment_len_remainder)
         return self.save_segment(f, segment, checksum)
 
     def load_extended_header(self, load_file):
         def split_byte(n):
             return (n & 0x0F, (n >> 4) & 0x0F)
 
-        fields = list(struct.unpack(self.EXTENDED_HEADER_STRUCT_FMT, load_file.read(16)))
+        fields = list(
+            struct.unpack(self.EXTENDED_HEADER_STRUCT_FMT, load_file.read(16))
+        )
 
         self.wp_pin = fields[0]
 
@@ -3086,18 +3529,28 @@ class ESP32FirmwareImage(BaseFirmwareImage):
 
         chip_id = fields[4]
         if chip_id != self.ROM_LOADER.IMAGE_CHIP_ID:
-            print(("Unexpected chip id in image. Expected %d but value was %d. "
-                   "Is this image for a different chip model?") % (self.ROM_LOADER.IMAGE_CHIP_ID, chip_id))
+            print(
+                (
+                    "Unexpected chip id in image. Expected %d but value was %d. "
+                    "Is this image for a different chip model?"
+                )
+                % (self.ROM_LOADER.IMAGE_CHIP_ID, chip_id)
+            )
 
         # reserved fields in the middle should all be zero
         if any(f for f in fields[6:-1] if f != 0):
-            print("Warning: some reserved header fields have non-zero values. This image may be from a newer esptool.py?")
+            print(
+                "Warning: some reserved header fields have non-zero values. This image may be from a newer esptool.py?"
+            )
 
         append_digest = fields[-1]  # last byte is append_digest
         if append_digest in [0, 1]:
-            self.append_digest = (append_digest == 1)
+            self.append_digest = append_digest == 1
         else:
-            raise RuntimeError("Invalid value for append_digest field (0x%02x). Should be 0 or 1.", append_digest)
+            raise RuntimeError(
+                "Invalid value for append_digest field (0x%02x). Should be 0 or 1.",
+                append_digest,
+            )
 
     def save_extended_header(self, save_file):
         def join_byte(ln, hn):
@@ -3105,12 +3558,14 @@ class ESP32FirmwareImage(BaseFirmwareImage):
 
         append_digest = 1 if self.append_digest else 0
 
-        fields = [self.wp_pin,
-                  join_byte(self.clk_drv, self.q_drv),
-                  join_byte(self.d_drv, self.cs_drv),
-                  join_byte(self.hd_drv, self.wp_drv),
-                  self.ROM_LOADER.IMAGE_CHIP_ID,
-                  self.min_rev]
+        fields = [
+            self.wp_pin,
+            join_byte(self.clk_drv, self.q_drv),
+            join_byte(self.d_drv, self.cs_drv),
+            join_byte(self.hd_drv, self.wp_drv),
+            self.ROM_LOADER.IMAGE_CHIP_ID,
+            self.min_rev,
+        ]
         fields += [0] * 8  # padding
         fields += [append_digest]
 
@@ -3122,7 +3577,8 @@ ESP32ROM.BOOTLOADER_IMAGE = ESP32FirmwareImage
 
 
 class ESP32S2FirmwareImage(ESP32FirmwareImage):
-    """ ESP32S2 Firmware Image almost exactly the same as ESP32FirmwareImage """
+    """ESP32S2 Firmware Image almost exactly the same as ESP32FirmwareImage"""
+
     ROM_LOADER = ESP32S2ROM
 
 
@@ -3130,7 +3586,8 @@ ESP32S2ROM.BOOTLOADER_IMAGE = ESP32S2FirmwareImage
 
 
 class ESP32S3BETA2FirmwareImage(ESP32FirmwareImage):
-    """ ESP32S3 Firmware Image almost exactly the same as ESP32FirmwareImage """
+    """ESP32S3 Firmware Image almost exactly the same as ESP32FirmwareImage"""
+
     ROM_LOADER = ESP32S3BETA2ROM
 
 
@@ -3138,7 +3595,8 @@ ESP32S3BETA2ROM.BOOTLOADER_IMAGE = ESP32S3BETA2FirmwareImage
 
 
 class ESP32S3FirmwareImage(ESP32FirmwareImage):
-    """ ESP32S3 Firmware Image almost exactly the same as ESP32FirmwareImage """
+    """ESP32S3 Firmware Image almost exactly the same as ESP32FirmwareImage"""
+
     ROM_LOADER = ESP32S3ROM
 
 
@@ -3146,7 +3604,8 @@ ESP32S3ROM.BOOTLOADER_IMAGE = ESP32S3FirmwareImage
 
 
 class ESP32C3FirmwareImage(ESP32FirmwareImage):
-    """ ESP32C3 Firmware Image almost exactly the same as ESP32FirmwareImage """
+    """ESP32C3 Firmware Image almost exactly the same as ESP32FirmwareImage"""
+
     ROM_LOADER = ESP32C3ROM
 
 
@@ -3154,7 +3613,8 @@ ESP32C3ROM.BOOTLOADER_IMAGE = ESP32C3FirmwareImage
 
 
 class ESP32C6BETAFirmwareImage(ESP32FirmwareImage):
-    """ ESP32C6 Firmware Image almost exactly the same as ESP32FirmwareImage """
+    """ESP32C6 Firmware Image almost exactly the same as ESP32FirmwareImage"""
+
     ROM_LOADER = ESP32C6BETAROM
 
 
@@ -3162,7 +3622,8 @@ ESP32C6BETAROM.BOOTLOADER_IMAGE = ESP32C6BETAFirmwareImage
 
 
 class ESP32H2FirmwareImage(ESP32FirmwareImage):
-    """ ESP32H2 Firmware Image almost exactly the same as ESP32FirmwareImage """
+    """ESP32H2 Firmware Image almost exactly the same as ESP32FirmwareImage"""
+
     ROM_LOADER = ESP32H2ROM
 
 
@@ -3181,7 +3642,7 @@ class ELFFile(object):
     def __init__(self, name):
         # Load sections from the ELF file
         self.name = name
-        with open(self.name, 'rb') as f:
+        with open(self.name, "rb") as f:
             self._read_elf_file(f)
 
     def get_section(self, section_name):
@@ -3194,19 +3655,39 @@ class ELFFile(object):
         # read the ELF file header
         LEN_FILE_HEADER = 0x34
         try:
-            (ident, _type, machine, _version,
-             self.entrypoint, _phoff, shoff, _flags,
-             _ehsize, _phentsize, _phnum, shentsize,
-             shnum, shstrndx) = struct.unpack("<16sHHLLLLLHHHHHH", f.read(LEN_FILE_HEADER))
+            (
+                ident,
+                _type,
+                machine,
+                _version,
+                self.entrypoint,
+                _phoff,
+                shoff,
+                _flags,
+                _ehsize,
+                _phentsize,
+                _phnum,
+                shentsize,
+                shnum,
+                shstrndx,
+            ) = struct.unpack("<16sHHLLLLLHHHHHH", f.read(LEN_FILE_HEADER))
         except struct.error as e:
-            raise FatalError("Failed to read a valid ELF header from %s: %s" % (self.name, e))
+            raise FatalError(
+                "Failed to read a valid ELF header from %s: %s" % (self.name, e)
+            )
 
-        if byte(ident, 0) != 0x7f or ident[1:4] != b'ELF':
+        if byte(ident, 0) != 0x7F or ident[1:4] != b"ELF":
             raise FatalError("%s has invalid ELF magic header" % self.name)
-        if machine not in [0x5e, 0xf3]:
-            raise FatalError("%s does not appear to be an Xtensa or an RISCV ELF file. e_machine=%04x" % (self.name, machine))
+        if machine not in [0x5E, 0xF3]:
+            raise FatalError(
+                "%s does not appear to be an Xtensa or an RISCV ELF file. e_machine=%04x"
+                % (self.name, machine)
+            )
         if shentsize != self.LEN_SEC_HEADER:
-            raise FatalError("%s has unexpected section header entry size 0x%x (not 0x%x)" % (self.name, shentsize, self.LEN_SEC_HEADER))
+            raise FatalError(
+                "%s has unexpected section header entry size 0x%x (not 0x%x)"
+                % (self.name, shentsize, self.LEN_SEC_HEADER)
+            )
         if shnum == 0:
             raise FatalError("%s has 0 section headers" % (self.name))
         self._read_sections(f, shoff, shnum, shstrndx)
@@ -3217,25 +3698,38 @@ class ELFFile(object):
         len_bytes = section_header_count * self.LEN_SEC_HEADER
         section_header = f.read(len_bytes)
         if len(section_header) == 0:
-            raise FatalError("No section header found at offset %04x in ELF file." % section_header_offs)
+            raise FatalError(
+                "No section header found at offset %04x in ELF file."
+                % section_header_offs
+            )
         if len(section_header) != (len_bytes):
-            raise FatalError("Only read 0x%x bytes from section header (expected 0x%x.) Truncated ELF file?" % (len(section_header), len_bytes))
+            raise FatalError(
+                "Only read 0x%x bytes from section header (expected 0x%x.) Truncated ELF file?"
+                % (len(section_header), len_bytes)
+            )
 
         # walk through the section header and extract all sections
         section_header_offsets = range(0, len(section_header), self.LEN_SEC_HEADER)
 
         def read_section_header(offs):
-            name_offs, sec_type, _flags, lma, sec_offs, size = struct.unpack_from("<LLLLLL", section_header[offs:])
+            name_offs, sec_type, _flags, lma, sec_offs, size = struct.unpack_from(
+                "<LLLLLL", section_header[offs:]
+            )
             return (name_offs, sec_type, lma, size, sec_offs)
+
         all_sections = [read_section_header(offs) for offs in section_header_offsets]
         prog_sections = [s for s in all_sections if s[1] == ELFFile.SEC_TYPE_PROGBITS]
 
         # search for the string table section
-        if not (shstrndx * self.LEN_SEC_HEADER) in section_header_offsets:
+        if (shstrndx * self.LEN_SEC_HEADER) not in section_header_offsets:
             raise FatalError("ELF file has no STRTAB section at shstrndx %d" % shstrndx)
-        _, sec_type, _, sec_size, sec_offs = read_section_header(shstrndx * self.LEN_SEC_HEADER)
+        _, sec_type, _, sec_size, sec_offs = read_section_header(
+            shstrndx * self.LEN_SEC_HEADER
+        )
         if sec_type != ELFFile.SEC_TYPE_STRTAB:
-            print('WARNING: ELF file has incorrect STRTAB section type 0x%02x' % sec_type)
+            print(
+                "WARNING: ELF file has incorrect STRTAB section type 0x%02x" % sec_type
+            )
         f.seek(sec_offs)
         string_table = f.read(sec_size)
 
@@ -3243,14 +3737,17 @@ class ELFFile(object):
         # string table section, and actual data for each section from the ELF file itself
         def lookup_string(offs):
             raw = string_table[offs:]
-            return raw[:raw.index(b'\x00')]
+            return raw[: raw.index(b"\x00")]
 
         def read_data(offs, size):
             f.seek(offs)
             return f.read(size)
 
-        prog_sections = [ELFSection(lookup_string(n_offs), lma, read_data(offs, size)) for (n_offs, _type, lma, size, offs) in prog_sections
-                         if lma != 0 and size > 0]
+        prog_sections = [
+            ELFSection(lookup_string(n_offs), lma, read_data(offs, size))
+            for (n_offs, _type, lma, size, offs) in prog_sections
+            if lma != 0 and size > 0
+        ]
         self.sections = prog_sections
 
     def _read_segments(self, f, segment_header_offs, segment_header_count, shstrndx):
@@ -3258,16 +3755,25 @@ class ELFFile(object):
         len_bytes = segment_header_count * self.LEN_SEG_HEADER
         segment_header = f.read(len_bytes)
         if len(segment_header) == 0:
-            raise FatalError("No segment header found at offset %04x in ELF file." % segment_header_offs)
+            raise FatalError(
+                "No segment header found at offset %04x in ELF file."
+                % segment_header_offs
+            )
         if len(segment_header) != (len_bytes):
-            raise FatalError("Only read 0x%x bytes from segment header (expected 0x%x.) Truncated ELF file?" % (len(segment_header), len_bytes))
+            raise FatalError(
+                "Only read 0x%x bytes from segment header (expected 0x%x.) Truncated ELF file?"
+                % (len(segment_header), len_bytes)
+            )
 
         # walk through the segment header and extract all segments
         segment_header_offsets = range(0, len(segment_header), self.LEN_SEG_HEADER)
 
         def read_segment_header(offs):
-            seg_type, seg_offs, _vaddr, lma, size, _memsize, _flags, _align = struct.unpack_from("<LLLLLLLL", segment_header[offs:])
+            seg_type, seg_offs, _vaddr, lma, size, _memsize, _flags, _align = (
+                struct.unpack_from("<LLLLLLLL", segment_header[offs:])
+            )
             return (seg_type, lma, size, seg_offs)
+
         all_segments = [read_segment_header(offs) for offs in segment_header_offsets]
         prog_segments = [s for s in all_segments if s[0] == ELFFile.SEG_TYPE_LOAD]
 
@@ -3275,14 +3781,17 @@ class ELFFile(object):
             f.seek(offs)
             return f.read(size)
 
-        prog_segments = [ELFSection(b'PHDR', lma, read_data(offs, size)) for (_type, lma, size, offs) in prog_segments
-                         if lma != 0 and size > 0]
+        prog_segments = [
+            ELFSection(b"PHDR", lma, read_data(offs, size))
+            for (_type, lma, size, offs) in prog_segments
+            if lma != 0 and size > 0
+        ]
         self.segments = prog_segments
 
     def sha256(self):
         # return SHA256 hash of the input ELF file
         sha256 = hashlib.sha256()
-        with open(self.name, 'rb') as f:
+        with open(self.name, "rb") as f:
             sha256.update(f.read())
         return sha256.digest()
 
@@ -3300,11 +3809,17 @@ def slip_reader(port, trace_function):
     while True:
         waiting = port.inWaiting()
         read_bytes = port.read(1 if waiting == 0 else waiting)
-        if read_bytes == b'':
+        if read_bytes == b"":
             if partial_packet is None:  # fail due to no data
-                msg = "Serial data stream stopped: Possible serial noise or corruption." if successful_slip else "No serial data received."
+                msg = (
+                    "Serial data stream stopped: Possible serial noise or corruption."
+                    if successful_slip
+                    else "No serial data received."
+                )
             else:  # fail during packet transfer
-                msg = "Packet content transfer stopped (received {} bytes)".format(len(partial_packet))
+                msg = "Packet content transfer stopped (received {} bytes)".format(
+                    len(partial_packet)
+                )
             trace_function(msg)
             raise FatalError(msg)
         trace_function("Read %d bytes: %s", len(read_bytes), HexFormatter(read_bytes))
@@ -3313,25 +3828,34 @@ def slip_reader(port, trace_function):
                 b = bytes([b])  # python 2/3 compat
 
             if partial_packet is None:  # waiting for packet header
-                if b == b'\xc0':
+                if b == b"\xc0":
                     partial_packet = b""
                 else:
                     trace_function("Read invalid data: %s", HexFormatter(read_bytes))
-                    trace_function("Remaining data in serial buffer: %s", HexFormatter(port.read(port.inWaiting())))
-                    raise FatalError('Invalid head of packet (0x%s): Possible serial noise or corruption.' % hexify(b))
+                    trace_function(
+                        "Remaining data in serial buffer: %s",
+                        HexFormatter(port.read(port.inWaiting())),
+                    )
+                    raise FatalError(
+                        "Invalid head of packet (0x%s): Possible serial noise or corruption."
+                        % hexify(b)
+                    )
             elif in_escape:  # part-way through escape sequence
                 in_escape = False
-                if b == b'\xdc':
-                    partial_packet += b'\xc0'
-                elif b == b'\xdd':
-                    partial_packet += b'\xdb'
+                if b == b"\xdc":
+                    partial_packet += b"\xc0"
+                elif b == b"\xdd":
+                    partial_packet += b"\xdb"
                 else:
                     trace_function("Read invalid data: %s", HexFormatter(read_bytes))
-                    trace_function("Remaining data in serial buffer: %s", HexFormatter(port.read(port.inWaiting())))
-                    raise FatalError('Invalid SLIP escape (0xdb, 0x%s)' % (hexify(b)))
-            elif b == b'\xdb':  # start of escape sequence
+                    trace_function(
+                        "Remaining data in serial buffer: %s",
+                        HexFormatter(port.read(port.inWaiting())),
+                    )
+                    raise FatalError("Invalid SLIP escape (0xdb, 0x%s)" % (hexify(b)))
+            elif b == b"\xdb":  # start of escape sequence
                 in_escape = True
-            elif b == b'\xc0':  # end of packet
+            elif b == b"\xc0":  # end of packet
                 trace_function("Received full packet: %s", HexFormatter(partial_packet))
                 yield partial_packet
                 partial_packet = None
@@ -3345,7 +3869,7 @@ def arg_auto_int(x):
 
 
 def div_roundup(a, b):
-    """ Return a/b rounded up to nearest integer,
+    """Return a/b rounded up to nearest integer,
     equivalent result to int(math.ceil(float(int(a)) / float(int(b))), only
     without possible floating point accuracy errors.
     """
@@ -3353,29 +3877,29 @@ def div_roundup(a, b):
 
 
 def align_file_position(f, size):
-    """ Align the position in the file to the next block of specified size """
+    """Align the position in the file to the next block of specified size"""
     align = (size - 1) - (f.tell() % size)
     f.seek(align, 1)
 
 
 def flash_size_bytes(size):
-    """ Given a flash size of the type passed in args.flash_size
+    """Given a flash size of the type passed in args.flash_size
     (ie 512KB or 1MB) then return the size in bytes.
     """
     if "MB" in size:
-        return int(size[:size.index("MB")]) * 1024 * 1024
+        return int(size[: size.index("MB")]) * 1024 * 1024
     elif "KB" in size:
-        return int(size[:size.index("KB")]) * 1024
+        return int(size[: size.index("KB")]) * 1024
     else:
         raise FatalError("Unknown size %s" % size)
 
 
 def hexify(s, uppercase=True):
-    format_str = '%02X' if uppercase else '%02x'
+    format_str = "%02X" if uppercase else "%02x"
     if not PYTHON2:
-        return ''.join(format_str % c for c in s)
+        return "".join(format_str % c for c in s)
     else:
-        return ''.join(format_str % ord(c) for c in s)
+        return "".join(format_str % ord(c) for c in s)
 
 
 class HexFormatter(object):
@@ -3394,6 +3918,7 @@ class HexFormatter(object):
     printed as separately indented lines, with ASCII decoding at the end
     of each line.
     """
+
     def __init__(self, binary_string, auto_split=True):
         self._s = binary_string
         self._auto_split = auto_split
@@ -3404,17 +3929,28 @@ class HexFormatter(object):
             s = self._s
             while len(s) > 0:
                 line = s[:16]
-                ascii_line = "".join(c if (c == ' ' or (c in string.printable and c not in string.whitespace))
-                                     else '.' for c in line.decode('ascii', 'replace'))
+                ascii_line = "".join(
+                    c
+                    if (
+                        c == " "
+                        or (c in string.printable and c not in string.whitespace)
+                    )
+                    else "."
+                    for c in line.decode("ascii", "replace")
+                )
                 s = s[16:]
-                result += "\n    %-16s %-16s | %s" % (hexify(line[:8], False), hexify(line[8:], False), ascii_line)
+                result += "\n    %-16s %-16s | %s" % (
+                    hexify(line[:8], False),
+                    hexify(line[8:], False),
+                    ascii_line,
+                )
             return result
         else:
             return hexify(self._s, False)
 
 
-def pad_to(data, alignment, pad_character=b'\xFF'):
-    """ Pad to the next alignment boundary """
+def pad_to(data, alignment, pad_character=b"\xff"):
+    """Pad to the next alignment boundary"""
     pad_mod = len(data) % alignment
     if pad_mod != 0:
         data += pad_character * (alignment - pad_mod)
@@ -3426,6 +3962,7 @@ class FatalError(RuntimeError):
     Wrapper class for runtime errors that aren't caused by internal bugs, but by
     ESP8266 responses or input content.
     """
+
     def __init__(self, message):
         RuntimeError.__init__(self, message)
 
@@ -3444,13 +3981,22 @@ class NotImplementedInROMError(FatalError):
     Wrapper class for the error thrown when a particular ESP bootloader function
     is not implemented in the ROM bootloader.
     """
+
     def __init__(self, bootloader, func):
-        FatalError.__init__(self, "%s ROM does not support function %s." % (bootloader.CHIP_NAME, func.__name__))
+        FatalError.__init__(
+            self,
+            "%s ROM does not support function %s."
+            % (bootloader.CHIP_NAME, func.__name__),
+        )
 
 
 class NotSupportedError(FatalError):
     def __init__(self, esp, function_name):
-        FatalError.__init__(self, "Function %s is not supported for %s." % (function_name, esp.CHIP_NAME))
+        FatalError.__init__(
+            self,
+            "Function %s is not supported for %s." % (function_name, esp.CHIP_NAME),
+        )
+
 
 # "Operation" commands, executable at command line. One function each
 #
@@ -3464,6 +4010,7 @@ class UnsupportedCommandError(RuntimeError):
 
     Usually this indicates the loader is running in Secure Download Mode.
     """
+
     def __init__(self, esp, op):
         if esp.secure_download_mode:
             msg = "This command (0x%x) is not supported in Secure Download Mode" % op
@@ -3475,62 +4022,70 @@ class UnsupportedCommandError(RuntimeError):
 def load_ram(esp, args):
     image = LoadFirmwareImage(esp.CHIP_NAME, args.filename)
 
-    print('RAM boot...')
+    print("RAM boot...")
     for seg in image.segments:
         size = len(seg.data)
-        print('Downloading %d bytes at %08x...' % (size, seg.addr), end=' ')
+        print("Downloading %d bytes at %08x..." % (size, seg.addr), end=" ")
         sys.stdout.flush()
-        esp.mem_begin(size, div_roundup(size, esp.ESP_RAM_BLOCK), esp.ESP_RAM_BLOCK, seg.addr)
+        esp.mem_begin(
+            size, div_roundup(size, esp.ESP_RAM_BLOCK), esp.ESP_RAM_BLOCK, seg.addr
+        )
 
         seq = 0
         while len(seg.data) > 0:
-            esp.mem_block(seg.data[0:esp.ESP_RAM_BLOCK], seq)
-            seg.data = seg.data[esp.ESP_RAM_BLOCK:]
+            esp.mem_block(seg.data[0 : esp.ESP_RAM_BLOCK], seq)
+            seg.data = seg.data[esp.ESP_RAM_BLOCK :]
             seq += 1
-        print('done!')
+        print("done!")
 
-    print('All segments done, executing at %08x' % image.entrypoint)
+    print("All segments done, executing at %08x" % image.entrypoint)
     esp.mem_finish(image.entrypoint)
 
 
 def read_mem(esp, args):
-    print('0x%08x = 0x%08x' % (args.address, esp.read_reg(args.address)))
+    print("0x%08x = 0x%08x" % (args.address, esp.read_reg(args.address)))
 
 
 def write_mem(esp, args):
     esp.write_reg(args.address, args.value, args.mask, 0)
-    print('Wrote %08x, mask %08x to %08x' % (args.value, args.mask, args.address))
+    print("Wrote %08x, mask %08x to %08x" % (args.value, args.mask, args.address))
 
 
 def dump_mem(esp, args):
-    with open(args.filename, 'wb') as f:
+    with open(args.filename, "wb") as f:
         for i in range(args.size // 4):
             d = esp.read_reg(args.address + (i * 4))
-            f.write(struct.pack(b'<I', d))
+            f.write(struct.pack(b"<I", d))
             if f.tell() % 1024 == 0:
-                print_overwrite('%d bytes read... (%d %%)' % (f.tell(),
-                                                              f.tell() * 100 // args.size))
+                print_overwrite(
+                    "%d bytes read... (%d %%)" % (f.tell(), f.tell() * 100 // args.size)
+                )
             sys.stdout.flush()
         print_overwrite("Read %d bytes" % f.tell(), last_line=True)
-    print('Done!')
+    print("Done!")
 
 
 def detect_flash_size(esp, args):
-    if args.flash_size == 'detect':
+    if args.flash_size == "detect":
         if esp.secure_download_mode:
-            raise FatalError("Detecting flash size is not supported in secure download mode. Need to manually specify flash size.")
+            raise FatalError(
+                "Detecting flash size is not supported in secure download mode. Need to manually specify flash size."
+            )
         flash_id = esp.flash_id()
         size_id = flash_id >> 16
         args.flash_size = DETECTED_FLASH_SIZES.get(size_id)
         if args.flash_size is None:
-            print('Warning: Could not auto-detect Flash size (FlashID=0x%x, SizeID=0x%x), defaulting to 4MB' % (flash_id, size_id))
-            args.flash_size = '4MB'
+            print(
+                "Warning: Could not auto-detect Flash size (FlashID=0x%x, SizeID=0x%x), defaulting to 4MB"
+                % (flash_id, size_id)
+            )
+            args.flash_size = "4MB"
         else:
-            print('Auto-detected Flash size:', args.flash_size)
+            print("Auto-detected Flash size:", args.flash_size)
 
 
 def _update_image_flash_params(esp, address, args, image):
-    """ Modify the flash mode & size bytes if this looks like an executable bootloader image  """
+    """Modify the flash mode & size bytes if this looks like an executable bootloader image"""
     if len(image) < 8:
         return image  # not long enough to be a bootloader image
 
@@ -3539,12 +4094,15 @@ def _update_image_flash_params(esp, address, args, image):
     if address != esp.BOOTLOADER_FLASH_OFFSET:
         return image  # not flashing bootloader offset, so don't modify this
 
-    if (args.flash_mode, args.flash_freq, args.flash_size) == ('keep',) * 3:
+    if (args.flash_mode, args.flash_freq, args.flash_size) == ("keep",) * 3:
         return image  # all settings are 'keep', not modifying anything
 
     # easy check if this is an image: does it start with a magic byte?
     if magic != esp.ESP_IMAGE_MAGIC:
-        print("Warning: Image file at 0x%x doesn't look like an image file, so not changing any flash settings." % address)
+        print(
+            "Warning: Image file at 0x%x doesn't look like an image file, so not changing any flash settings."
+            % address
+        )
         return image
 
     # make sure this really is an image, and not just data that
@@ -3554,23 +4112,26 @@ def _update_image_flash_params(esp, address, args, image):
         test_image = esp.BOOTLOADER_IMAGE(io.BytesIO(image))
         test_image.verify()
     except Exception:
-        print("Warning: Image file at 0x%x is not a valid %s image, so not changing any flash settings." % (address, esp.CHIP_NAME))
+        print(
+            "Warning: Image file at 0x%x is not a valid %s image, so not changing any flash settings."
+            % (address, esp.CHIP_NAME)
+        )
         return image
 
-    if args.flash_mode != 'keep':
-        flash_mode = {'qio': 0, 'qout': 1, 'dio': 2, 'dout': 3}[args.flash_mode]
+    if args.flash_mode != "keep":
+        flash_mode = {"qio": 0, "qout": 1, "dio": 2, "dout": 3}[args.flash_mode]
 
     flash_freq = flash_size_freq & 0x0F
-    if args.flash_freq != 'keep':
-        flash_freq = {'40m': 0, '26m': 1, '20m': 2, '80m': 0xf}[args.flash_freq]
+    if args.flash_freq != "keep":
+        flash_freq = {"40m": 0, "26m": 1, "20m": 2, "80m": 0xF}[args.flash_freq]
 
     flash_size = flash_size_freq & 0xF0
-    if args.flash_size != 'keep':
+    if args.flash_size != "keep":
         flash_size = esp.parse_flash_size_arg(args.flash_size)
 
-    flash_params = struct.pack(b'BB', flash_mode, flash_size + flash_freq)
+    flash_params = struct.pack(b"BB", flash_mode, flash_size + flash_freq)
     if flash_params != image[2:4]:
-        print('Flash params set to 0x%04x' % struct.unpack(">H", flash_params))
+        print("Flash params set to 0x%04x" % struct.unpack(">H", flash_params))
         image = image[0:2] + flash_params + image[4:]
     return image
 
@@ -3588,19 +4149,21 @@ def write_flash(esp, args):
 
         if not esp.secure_download_mode:
             if esp.get_encrypted_download_disabled():
-                raise FatalError("This chip has encrypt functionality in UART download mode disabled. "
-                                 "This is the Flash Encryption configuration for Production mode instead of Development mode.")
+                raise FatalError(
+                    "This chip has encrypt functionality in UART download mode disabled. "
+                    "This is the Flash Encryption configuration for Production mode instead of Development mode."
+                )
 
             crypt_cfg_efuse = esp.get_flash_crypt_config()
 
             if crypt_cfg_efuse is not None and crypt_cfg_efuse != 0xF:
-                print('Unexpected FLASH_CRYPT_CONFIG value: 0x%x' % (crypt_cfg_efuse))
+                print("Unexpected FLASH_CRYPT_CONFIG value: 0x%x" % (crypt_cfg_efuse))
                 do_write = False
 
             enc_key_valid = esp.is_flash_encryption_key_valid()
 
             if not enc_key_valid:
-                print('Flash encryption key is not programmed')
+                print("Flash encryption key is not programmed")
                 do_write = False
 
         # Determine which files list contain the ones to encrypt
@@ -3608,22 +4171,30 @@ def write_flash(esp, args):
 
         for address, argfile in files_to_encrypt:
             if address % esp.FLASH_ENCRYPTED_WRITE_ALIGN:
-                print("File %s address 0x%x is not %d byte aligned, can't flash encrypted" %
-                      (argfile.name, address, esp.FLASH_ENCRYPTED_WRITE_ALIGN))
+                print(
+                    "File %s address 0x%x is not %d byte aligned, can't flash encrypted"
+                    % (argfile.name, address, esp.FLASH_ENCRYPTED_WRITE_ALIGN)
+                )
                 do_write = False
 
         if not do_write and not args.ignore_flash_encryption_efuse_setting:
-            raise FatalError("Can't perform encrypted flash write, consult Flash Encryption documentation for more information")
+            raise FatalError(
+                "Can't perform encrypted flash write, consult Flash Encryption documentation for more information"
+            )
 
     # verify file sizes fit in flash
-    if args.flash_size != 'keep':  # TODO: check this even with 'keep'
+    if args.flash_size != "keep":  # TODO: check this even with 'keep'
         flash_end = flash_size_bytes(args.flash_size)
         for address, argfile in args.addr_filename:
             argfile.seek(0, os.SEEK_END)
             if address + argfile.tell() > flash_end:
-                raise FatalError(("File %s (length %d) at offset %d will not fit in %d bytes of flash. "
-                                  "Use --flash-size argument, or change flashing address.")
-                                 % (argfile.name, argfile.tell(), address, flash_end))
+                raise FatalError(
+                    (
+                        "File %s (length %d) at offset %d will not fit in %d bytes of flash. "
+                        "Use --flash-size argument, or change flashing address."
+                    )
+                    % (argfile.name, argfile.tell(), address, flash_end)
+                )
             argfile.seek(0)
 
     if args.erase_all:
@@ -3635,12 +4206,21 @@ def write_flash(esp, args):
             argfile.seek(0)
             bytes_over = address % esp.FLASH_SECTOR_SIZE
             if bytes_over != 0:
-                print("WARNING: Flash address {:#010x} is not aligned to a {:#x} byte flash sector. "
-                      "{:#x} bytes before this address will be erased."
-                      .format(address, esp.FLASH_SECTOR_SIZE, bytes_over))
+                print(
+                    "WARNING: Flash address {:#010x} is not aligned to a {:#x} byte flash sector. "
+                    "{:#x} bytes before this address will be erased.".format(
+                        address, esp.FLASH_SECTOR_SIZE, bytes_over
+                    )
+                )
             # Print the address range of to-be-erased flash memory region
-            print("Flash will be erased from {:#010x} to {:#010x}..."
-                  .format(address - bytes_over, div_roundup(write_end, esp.FLASH_SECTOR_SIZE) * esp.FLASH_SECTOR_SIZE - 1))
+            print(
+                "Flash will be erased from {:#010x} to {:#010x}...".format(
+                    address - bytes_over,
+                    div_roundup(write_end, esp.FLASH_SECTOR_SIZE)
+                    * esp.FLASH_SECTOR_SIZE
+                    - 1,
+                )
+            )
 
     """ Create a list describing all the files we have to flash. Each entry holds an "encrypt" flag
     marking whether the file needs encryption or not. This list needs to be sorted.
@@ -3650,13 +4230,17 @@ def write_flash(esp, args):
     all_files will be [(0x1000, "partition.bin", args.encrypt), (0x8000, "bootloader", args.encrypt)],
     where, of course, args.encrypt is either True or False
     """
-    all_files = [(offs, filename, args.encrypt) for (offs, filename) in args.addr_filename]
+    all_files = [
+        (offs, filename, args.encrypt) for (offs, filename) in args.addr_filename
+    ]
 
     """Now do the same with encrypt_files list, if defined.
     In this case, the flag is True
     """
     if args.encrypt_files is not None:
-        encrypted_files_flag = [(offs, filename, True) for (offs, filename) in args.encrypt_files]
+        encrypted_files_flag = [
+            (offs, filename, True) for (offs, filename) in args.encrypt_files
+        ]
 
         # Concatenate both lists and sort them.
         # As both list are already sorted, we could simply do a merge instead,
@@ -3669,15 +4253,17 @@ def write_flash(esp, args):
 
         # Check whether we can compress the current file before flashing
         if compress and encrypted:
-            print('\nWARNING: - compress and encrypt options are mutually exclusive ')
-            print('Will flash %s uncompressed' % argfile.name)
+            print("\nWARNING: - compress and encrypt options are mutually exclusive ")
+            print("Will flash %s uncompressed" % argfile.name)
             compress = False
 
         if args.no_stub:
-            print('Erasing flash...')
-        image = pad_to(argfile.read(), esp.FLASH_ENCRYPTED_WRITE_ALIGN if encrypted else 4)
+            print("Erasing flash...")
+        image = pad_to(
+            argfile.read(), esp.FLASH_ENCRYPTED_WRITE_ALIGN if encrypted else 4
+        )
         if len(image) == 0:
-            print('WARNING: File %s is empty' % argfile.name)
+            print("WARNING: File %s is empty" % argfile.name)
             continue
         image = _update_image_flash_params(esp, address, args, image)
         calcmd5 = hashlib.md5(image).hexdigest()
@@ -3700,29 +4286,37 @@ def write_flash(esp, args):
         timeout = DEFAULT_TIMEOUT
 
         while len(image) > 0:
-            print_overwrite('Writing at 0x%08x... (%d %%)' % (address + bytes_written, 100 * (seq + 1) // blocks))
+            print_overwrite(
+                "Writing at 0x%08x... (%d %%)"
+                % (address + bytes_written, 100 * (seq + 1) // blocks)
+            )
             sys.stdout.flush()
-            block = image[0:esp.FLASH_WRITE_SIZE]
+            block = image[0 : esp.FLASH_WRITE_SIZE]
             if compress:
                 # feeding each compressed block into the decompressor lets us see block-by-block how much will be written
                 block_uncompressed = len(decompress.decompress(block))
                 bytes_written += block_uncompressed
-                block_timeout = max(DEFAULT_TIMEOUT, timeout_per_mb(ERASE_WRITE_TIMEOUT_PER_MB, block_uncompressed))
+                block_timeout = max(
+                    DEFAULT_TIMEOUT,
+                    timeout_per_mb(ERASE_WRITE_TIMEOUT_PER_MB, block_uncompressed),
+                )
                 if not esp.IS_STUB:
-                    timeout = block_timeout  # ROM code writes block to flash before ACKing
+                    timeout = (
+                        block_timeout  # ROM code writes block to flash before ACKing
+                    )
                 esp.flash_defl_block(block, seq, timeout=timeout)
                 if esp.IS_STUB:
                     timeout = block_timeout  # Stub ACKs when block is received, then writes to flash while receiving the block after it
             else:
                 # Pad the last block
-                block = block + b'\xff' * (esp.FLASH_WRITE_SIZE - len(block))
+                block = block + b"\xff" * (esp.FLASH_WRITE_SIZE - len(block))
                 if encrypted:
                     esp.flash_encrypt_block(block, seq)
                 else:
                     esp.flash_block(block, seq)
                 bytes_written += len(block)
             bytes_sent += len(block)
-            image = image[esp.FLASH_WRITE_SIZE:]
+            image = image[esp.FLASH_WRITE_SIZE :]
             seq += 1
 
         if esp.IS_STUB:
@@ -3735,28 +4329,37 @@ def write_flash(esp, args):
         if compress:
             if t > 0.0:
                 speed_msg = " (effective %.1f kbit/s)" % (uncsize / t * 8 / 1000)
-            print_overwrite('Wrote %d bytes (%d compressed) at 0x%08x in %.1f seconds%s...' % (uncsize,
-                                                                                               bytes_sent,
-                                                                                               address, t, speed_msg), last_line=True)
+            print_overwrite(
+                "Wrote %d bytes (%d compressed) at 0x%08x in %.1f seconds%s..."
+                % (uncsize, bytes_sent, address, t, speed_msg),
+                last_line=True,
+            )
         else:
             if t > 0.0:
                 speed_msg = " (%.1f kbit/s)" % (bytes_written / t * 8 / 1000)
-            print_overwrite('Wrote %d bytes at 0x%08x in %.1f seconds%s...' % (bytes_written, address, t, speed_msg), last_line=True)
+            print_overwrite(
+                "Wrote %d bytes at 0x%08x in %.1f seconds%s..."
+                % (bytes_written, address, t, speed_msg),
+                last_line=True,
+            )
 
         if not encrypted and not esp.secure_download_mode:
             try:
                 res = esp.flash_md5sum(address, uncsize)
                 if res != calcmd5:
-                    print('File  md5: %s' % calcmd5)
-                    print('Flash md5: %s' % res)
-                    print('MD5 of 0xFF is %s' % (hashlib.md5(b'\xFF' * uncsize).hexdigest()))
+                    print("File  md5: %s" % calcmd5)
+                    print("Flash md5: %s" % res)
+                    print(
+                        "MD5 of 0xFF is %s"
+                        % (hashlib.md5(b"\xff" * uncsize).hexdigest())
+                    )
                     raise FatalError("MD5 of file does not match data in flash!")
                 else:
-                    print('Hash of data verified.')
+                    print("Hash of data verified.")
             except NotImplementedInROMError:
                 pass
 
-    print('\nLeaving...')
+    print("\nLeaving...")
 
     if esp.IS_STUB:
         # skip sending flash_finish to ROM loader here,
@@ -3775,11 +4378,13 @@ def write_flash(esp, args):
             esp.flash_finish(False)
 
     if args.verify:
-        print('Verifying just-written flash...')
-        print('(This option is deprecated, flash contents are now always read back after flashing.)')
+        print("Verifying just-written flash...")
+        print(
+            "(This option is deprecated, flash contents are now always read back after flashing.)"
+        )
         # If some encrypted files have been flashed print a warning saying that we won't check them
         if args.encrypt or args.encrypt_files is not None:
-            print('WARNING: - cannot verify encrypted files, they will be ignored')
+            print("WARNING: - cannot verify encrypted files, they will be ignored")
         # Call verify_flash function only if there at least one non-encrypted file flashed
         if not args.encrypt:
             verify_flash(esp, args)
@@ -3787,26 +4392,39 @@ def write_flash(esp, args):
 
 def image_info(args):
     image = LoadFirmwareImage(args.chip, args.filename)
-    print('Image version: %d' % image.version)
-    print('Entry point: %08x' % image.entrypoint if image.entrypoint != 0 else 'Entry point not set')
-    print('%d segments' % len(image.segments))
+    print("Image version: %d" % image.version)
+    print(
+        "Entry point: %08x" % image.entrypoint
+        if image.entrypoint != 0
+        else "Entry point not set"
+    )
+    print("%d segments" % len(image.segments))
     print()
     idx = 0
     for seg in image.segments:
         idx += 1
         segs = seg.get_memory_type(image)
         seg_name = ",".join(segs)
-        print('Segment %d: %r [%s]' % (idx, seg, seg_name))
+        print("Segment %d: %r [%s]" % (idx, seg, seg_name))
     calc_checksum = image.calculate_checksum()
-    print('Checksum: %02x (%s)' % (image.checksum,
-                                   'valid' if image.checksum == calc_checksum else 'invalid - calculated %02x' % calc_checksum))
+    print(
+        "Checksum: %02x (%s)"
+        % (
+            image.checksum,
+            "valid"
+            if image.checksum == calc_checksum
+            else "invalid - calculated %02x" % calc_checksum,
+        )
+    )
     try:
-        digest_msg = 'Not appended'
+        digest_msg = "Not appended"
         if image.append_digest:
             is_valid = image.stored_digest == image.calc_digest
-            digest_msg = "%s (%s)" % (hexify(image.calc_digest).lower(),
-                                      "valid" if is_valid else "invalid")
-            print('Validation Hash: %s' % digest_msg)
+            digest_msg = "%s (%s)" % (
+                hexify(image.calc_digest).lower(),
+                "valid" if is_valid else "invalid",
+            )
+            print("Validation Hash: %s" % digest_msg)
     except AttributeError:
         pass  # ESP8266 image has no append_digest field
 
@@ -3814,11 +4432,13 @@ def image_info(args):
 def make_image(args):
     image = ESP8266ROMFirmwareImage()
     if len(args.segfile) == 0:
-        raise FatalError('No segments specified')
+        raise FatalError("No segments specified")
     if len(args.segfile) != len(args.segaddr):
-        raise FatalError('Number of specified files does not match number of specified addresses')
-    for (seg, addr) in zip(args.segfile, args.segaddr):
-        with open(seg, 'rb') as f:
+        raise FatalError(
+            "Number of specified files does not match number of specified addresses"
+        )
+    for seg, addr in zip(args.segfile, args.segaddr):
+        with open(seg, "rb") as f:
             data = f.read()
             image.segments.append(ImageSegment(addr, data))
     image.entrypoint = args.entrypoint
@@ -3827,55 +4447,55 @@ def make_image(args):
 
 def elf2image(args):
     e = ELFFile(args.input)
-    if args.chip == 'auto':  # Default to ESP8266 for backwards compatibility
+    if args.chip == "auto":  # Default to ESP8266 for backwards compatibility
         print("Creating image for ESP8266...")
-        args.chip = 'esp8266'
+        args.chip = "esp8266"
 
-    if args.chip == 'esp32':
+    if args.chip == "esp32":
         image = ESP32FirmwareImage()
         if args.secure_pad:
-            image.secure_pad = '1'
+            image.secure_pad = "1"
         elif args.secure_pad_v2:
-            image.secure_pad = '2'
-    elif args.chip == 'esp32s2':
+            image.secure_pad = "2"
+    elif args.chip == "esp32s2":
         image = ESP32S2FirmwareImage()
         if args.secure_pad_v2:
-            image.secure_pad = '2'
-    elif args.chip == 'esp32s3beta2':
+            image.secure_pad = "2"
+    elif args.chip == "esp32s3beta2":
         image = ESP32S3BETA2FirmwareImage()
         if args.secure_pad_v2:
-            image.secure_pad = '2'
-    elif args.chip == 'esp32s3':
+            image.secure_pad = "2"
+    elif args.chip == "esp32s3":
         image = ESP32S3FirmwareImage()
         if args.secure_pad_v2:
-            image.secure_pad = '2'
-    elif args.chip == 'esp32c3':
+            image.secure_pad = "2"
+    elif args.chip == "esp32c3":
         image = ESP32C3FirmwareImage()
         if args.secure_pad_v2:
-            image.secure_pad = '2'
-    elif args.chip == 'esp32c6beta':
+            image.secure_pad = "2"
+    elif args.chip == "esp32c6beta":
         image = ESP32C6BETAFirmwareImage()
         if args.secure_pad_v2:
-            image.secure_pad = '2'
-    elif args.chip == 'esp32h2':
+            image.secure_pad = "2"
+    elif args.chip == "esp32h2":
         image = ESP32H2FirmwareImage()
         if args.secure_pad_v2:
-            image.secure_pad = '2'
-    elif args.version == '1':  # ESP8266
+            image.secure_pad = "2"
+    elif args.version == "1":  # ESP8266
         image = ESP8266ROMFirmwareImage()
     else:
         image = ESP8266V2FirmwareImage()
     image.entrypoint = e.entrypoint
-    image.flash_mode = {'qio': 0, 'qout': 1, 'dio': 2, 'dout': 3}[args.flash_mode]
+    image.flash_mode = {"qio": 0, "qout": 1, "dio": 2, "dout": 3}[args.flash_mode]
 
-    if args.chip != 'esp8266':
+    if args.chip != "esp8266":
         image.min_rev = int(args.min_rev)
 
     # ELFSection is a subclass of ImageSegment, so can use interchangeably
     image.segments = e.segments if args.use_segments else e.sections
 
     image.flash_size_freq = image.ROM_LOADER.FLASH_SIZES[args.flash_size]
-    image.flash_size_freq += {'40m': 0, '26m': 1, '20m': 2, '80m': 0xf}[args.flash_freq]
+    image.flash_size_freq += {"40m": 0, "26m": 1, "20m": 2, "80m": 0xF}[args.flash_freq]
 
     if args.elf_sha256_offset:
         image.elf_sha256 = e.sha256()
@@ -3898,31 +4518,32 @@ def read_mac(esp, args):
     mac = esp.read_mac()
 
     def print_mac(label, mac):
-        print('%s: %s' % (label, ':'.join(map(lambda x: '%02x' % x, mac))))
+        print("%s: %s" % (label, ":".join(map(lambda x: "%02x" % x, mac))))
+
     print_mac("MAC", mac)
 
 
 def chip_id(esp, args):
     try:
         chipid = esp.chip_id()
-        print('Chip ID: 0x%08x' % chipid)
+        print("Chip ID: 0x%08x" % chipid)
     except NotSupportedError:
-        print('Warning: %s has no Chip ID. Reading MAC instead.' % esp.CHIP_NAME)
+        print("Warning: %s has no Chip ID. Reading MAC instead." % esp.CHIP_NAME)
         read_mac(esp, args)
 
 
 def erase_flash(esp, args):
-    print('Erasing flash (this may take a while)...')
+    print("Erasing flash (this may take a while)...")
     t = time.time()
     esp.erase_flash()
-    print('Chip erase completed successfully in %.1fs' % (time.time() - t))
+    print("Chip erase completed successfully in %.1fs" % (time.time() - t))
 
 
 def erase_region(esp, args):
-    print('Erasing region (may be slow depending on size)...')
+    print("Erasing region (may be slow depending on size)...")
     t = time.time()
     esp.erase_region(args.address, args.size)
-    print('Erase completed successfully in %.1f seconds.' % (time.time() - t))
+    print("Erase completed successfully in %.1f seconds." % (time.time() - t))
 
 
 def run(esp, args):
@@ -3931,29 +4552,36 @@ def run(esp, args):
 
 def flash_id(esp, args):
     flash_id = esp.flash_id()
-    print('Manufacturer: %02x' % (flash_id & 0xff))
+    print("Manufacturer: %02x" % (flash_id & 0xFF))
     flid_lowbyte = (flash_id >> 16) & 0xFF
-    print('Device: %02x%02x' % ((flash_id >> 8) & 0xff, flid_lowbyte))
-    print('Detected flash size: %s' % (DETECTED_FLASH_SIZES.get(flid_lowbyte, "Unknown")))
+    print("Device: %02x%02x" % ((flash_id >> 8) & 0xFF, flid_lowbyte))
+    print(
+        "Detected flash size: %s" % (DETECTED_FLASH_SIZES.get(flid_lowbyte, "Unknown"))
+    )
 
 
 def read_flash(esp, args):
     if args.no_progress:
         flash_progress = None
     else:
+
         def flash_progress(progress, length):
-            msg = '%d (%d %%)' % (progress, progress * 100.0 / length)
-            padding = '\b' * len(msg)
+            msg = "%d (%d %%)" % (progress, progress * 100.0 / length)
+            padding = "\b" * len(msg)
             if progress == length:
-                padding = '\n'
+                padding = "\n"
             sys.stdout.write(msg + padding)
             sys.stdout.flush()
+
     t = time.time()
     data = esp.read_flash(args.address, args.size, flash_progress)
     t = time.time() - t
-    print_overwrite('Read %d bytes at 0x%x in %.1f seconds (%.1f kbit/s)...'
-                    % (len(data), args.address, t, len(data) / t * 8 / 1000), last_line=True)
-    with open(args.filename, 'wb') as f:
+    print_overwrite(
+        "Read %d bytes at 0x%x in %.1f seconds (%.1f kbit/s)..."
+        % (len(data), args.address, t, len(data) / t * 8 / 1000),
+        last_line=True,
+    )
+    with open(args.filename, "wb") as f:
         f.write(data)
 
 
@@ -3967,56 +4595,62 @@ def verify_flash(esp, args):
         image = _update_image_flash_params(esp, address, args, image)
 
         image_size = len(image)
-        print('Verifying 0x%x (%d) bytes @ 0x%08x in flash against %s...' % (image_size, image_size, address, argfile.name))
+        print(
+            "Verifying 0x%x (%d) bytes @ 0x%08x in flash against %s..."
+            % (image_size, image_size, address, argfile.name)
+        )
         # Try digest first, only read if there are differences.
         digest = esp.flash_md5sum(address, image_size)
         expected_digest = hashlib.md5(image).hexdigest()
         if digest == expected_digest:
-            print('-- verify OK (digest matched)')
+            print("-- verify OK (digest matched)")
             continue
         else:
             differences = True
-            if getattr(args, 'diff', 'no') != 'yes':
-                print('-- verify FAILED (digest mismatch)')
+            if getattr(args, "diff", "no") != "yes":
+                print("-- verify FAILED (digest mismatch)")
                 continue
 
         flash = esp.read_flash(address, image_size)
         assert flash != image
         diff = [i for i in range(image_size) if flash[i] != image[i]]
-        print('-- verify FAILED: %d differences, first @ 0x%08x' % (len(diff), address + diff[0]))
+        print(
+            "-- verify FAILED: %d differences, first @ 0x%08x"
+            % (len(diff), address + diff[0])
+        )
         for d in diff:
             flash_byte = flash[d]
             image_byte = image[d]
             if PYTHON2:
                 flash_byte = ord(flash_byte)
                 image_byte = ord(image_byte)
-            print('   %08x %02x %02x' % (address + d, flash_byte, image_byte))
+            print("   %08x %02x %02x" % (address + d, flash_byte, image_byte))
     if differences:
         raise FatalError("Verify failed.")
 
 
 def read_flash_status(esp, args):
-    print('Status value: 0x%04x' % esp.read_status(args.bytes))
+    print("Status value: 0x%04x" % esp.read_status(args.bytes))
 
 
 def write_flash_status(esp, args):
     fmt = "0x%%0%dx" % (args.bytes * 2)
     args.value = args.value & ((1 << (args.bytes * 8)) - 1)
-    print(('Initial flash status: ' + fmt) % esp.read_status(args.bytes))
-    print(('Setting flash status: ' + fmt) % args.value)
+    print(("Initial flash status: " + fmt) % esp.read_status(args.bytes))
+    print(("Setting flash status: " + fmt) % args.value)
     esp.write_status(args.value, args.bytes, args.non_volatile)
-    print(('After flash status:   ' + fmt) % esp.read_status(args.bytes))
+    print(("After flash status:   " + fmt) % esp.read_status(args.bytes))
 
 
 def get_security_info(esp, args):
     si = esp.get_security_info()
     # TODO: better display and tests
-    print('Flags: {:#010x} ({})'.format(si["flags"], bin(si["flags"])))
-    print('Flash_Crypt_Cnt: {:#x}'.format(si["flash_crypt_cnt"]))
-    print('Key_Purposes: {}'.format(si["key_purposes"]))
+    print("Flags: {:#010x} ({})".format(si["flags"], bin(si["flags"])))
+    print("Flash_Crypt_Cnt: {:#x}".format(si["flash_crypt_cnt"]))
+    print("Key_Purposes: {}".format(si["key_purposes"]))
     if si["chip_id"] is not None and si["api_version"] is not None:
-        print('Chip_ID: {}'.format(si["chip_id"]))
-        print('Api_Version: {}'.format(si["api_version"]))
+        print("Chip_ID: {}".format(si["chip_id"]))
+        print("Api_Version: {}".format(si["api_version"]))
 
 
 def merge_bin(args):
@@ -4028,15 +4662,22 @@ def merge_bin(args):
         raise FatalError("No input files specified")
     first_addr = input_files[0][0]
     if first_addr < args.target_offset:
-        raise FatalError("Output file target offset is 0x%x. Input file offset 0x%x is before this." % (args.target_offset, first_addr))
+        raise FatalError(
+            "Output file target offset is 0x%x. Input file offset 0x%x is before this."
+            % (args.target_offset, first_addr)
+        )
 
-    if args.format != 'raw':
-        raise FatalError("This version of esptool only supports the 'raw' output format")
+    if args.format != "raw":
+        raise FatalError(
+            "This version of esptool only supports the 'raw' output format"
+        )
 
-    with open(args.output, 'wb') as of:
+    with open(args.output, "wb") as of:
+
         def pad_to(flash_offs):
             # account for output file offset if there is any
-            of.write(b'\xFF' * (flash_offs - args.target_offset - of.tell()))
+            of.write(b"\xff" * (flash_offs - args.target_offset - of.tell()))
+
         for addr, argfile in input_files:
             pad_to(addr)
             image = argfile.read()
@@ -4044,11 +4685,15 @@ def merge_bin(args):
             of.write(image)
         if args.fill_flash_size:
             pad_to(flash_size_bytes(args.fill_flash_size))
-        print("Wrote 0x%x bytes to file %s, ready to flash to offset 0x%x" % (of.tell(), args.output, args.target_offset))
+        print(
+            "Wrote 0x%x bytes to file %s, ready to flash to offset 0x%x"
+            % (of.tell(), args.output, args.target_offset)
+        )
 
 
 def version(args):
     print(__version__)
+
 
 #
 # End of operations functions
@@ -4068,96 +4713,138 @@ def main(argv=None, esp=None):
 
     external_esp = esp is not None
 
-    parser = argparse.ArgumentParser(description='esptool.py v%s - ESP8266 ROM Bootloader Utility' % __version__, prog='esptool')
-
-    parser.add_argument('--chip', '-c',
-                        help='Target chip type',
-                        type=lambda c: c.lower().replace('-', ''),  # support ESP32-S2, etc.
-                        choices=['auto', 'esp8266', 'esp32', 'esp32s2', 'esp32s3beta2', 'esp32s3', 'esp32c3', 'esp32c6beta', 'esp32h2'],
-                        default=os.environ.get('ESPTOOL_CHIP', 'auto'))
+    parser = argparse.ArgumentParser(
+        description="esptool.py v%s - ESP8266 ROM Bootloader Utility" % __version__,
+        prog="esptool",
+    )
 
     parser.add_argument(
-        '--port', '-p',
-        help='Serial port device',
-        default=os.environ.get('ESPTOOL_PORT', None))
+        "--chip",
+        "-c",
+        help="Target chip type",
+        type=lambda c: c.lower().replace("-", ""),  # support ESP32-S2, etc.
+        choices=[
+            "auto",
+            "esp8266",
+            "esp32",
+            "esp32s2",
+            "esp32s3beta2",
+            "esp32s3",
+            "esp32c3",
+            "esp32c6beta",
+            "esp32h2",
+        ],
+        default=os.environ.get("ESPTOOL_CHIP", "auto"),
+    )
 
     parser.add_argument(
-        '--baud', '-b',
-        help='Serial port baud rate used when flashing/reading',
+        "--port",
+        "-p",
+        help="Serial port device",
+        default=os.environ.get("ESPTOOL_PORT", None),
+    )
+
+    parser.add_argument(
+        "--baud",
+        "-b",
+        help="Serial port baud rate used when flashing/reading",
         type=arg_auto_int,
-        default=os.environ.get('ESPTOOL_BAUD', ESPLoader.ESP_ROM_BAUD))
+        default=os.environ.get("ESPTOOL_BAUD", ESPLoader.ESP_ROM_BAUD),
+    )
 
     parser.add_argument(
-        '--before',
-        help='What to do before connecting to the chip',
-        choices=['default_reset', 'usb_reset', 'no_reset', 'no_reset_no_sync'],
-        default=os.environ.get('ESPTOOL_BEFORE', 'default_reset'))
+        "--before",
+        help="What to do before connecting to the chip",
+        choices=["default_reset", "usb_reset", "no_reset", "no_reset_no_sync"],
+        default=os.environ.get("ESPTOOL_BEFORE", "default_reset"),
+    )
 
     parser.add_argument(
-        '--after', '-a',
-        help='What to do after esptool.py is finished',
-        choices=['hard_reset', 'soft_reset', 'no_reset', 'no_reset_stub'],
-        default=os.environ.get('ESPTOOL_AFTER', 'hard_reset'))
+        "--after",
+        "-a",
+        help="What to do after esptool.py is finished",
+        choices=["hard_reset", "soft_reset", "no_reset", "no_reset_stub"],
+        default=os.environ.get("ESPTOOL_AFTER", "hard_reset"),
+    )
 
     parser.add_argument(
-        '--no-stub',
+        "--no-stub",
         help="Disable launching the flasher stub, only talk to ROM bootloader. Some features will not be available.",
-        action='store_true')
+        action="store_true",
+    )
 
     parser.add_argument(
-        '--trace', '-t',
+        "--trace",
+        "-t",
         help="Enable trace-level output of esptool.py interactions.",
-        action='store_true')
+        action="store_true",
+    )
 
     parser.add_argument(
-        '--override-vddsdio',
+        "--override-vddsdio",
         help="Override ESP32 VDDSDIO internal voltage regulator (use with care)",
         choices=ESP32ROM.OVERRIDE_VDDSDIO_CHOICES,
-        nargs='?')
+        nargs="?",
+    )
 
     parser.add_argument(
-        '--connect-attempts',
-        help=('Number of attempts to connect, negative or 0 for infinite. '
-              'Default: %d.' % DEFAULT_CONNECT_ATTEMPTS),
+        "--connect-attempts",
+        help=(
+            "Number of attempts to connect, negative or 0 for infinite. "
+            "Default: %d." % DEFAULT_CONNECT_ATTEMPTS
+        ),
         type=int,
-        default=os.environ.get('ESPTOOL_CONNECT_ATTEMPTS', DEFAULT_CONNECT_ATTEMPTS))
+        default=os.environ.get("ESPTOOL_CONNECT_ATTEMPTS", DEFAULT_CONNECT_ATTEMPTS),
+    )
 
     subparsers = parser.add_subparsers(
-        dest='operation',
-        help='Run esptool {command} -h for additional help')
+        dest="operation", help="Run esptool {command} -h for additional help"
+    )
 
     def add_spi_connection_arg(parent):
-        parent.add_argument('--spi-connection', '-sc', help='ESP32-only argument. Override default SPI Flash connection. '
-                            'Value can be SPI, HSPI or a comma-separated list of 5 I/O numbers to use for SPI flash (CLK,Q,D,HD,CS).',
-                            action=SpiConnectionAction)
+        parent.add_argument(
+            "--spi-connection",
+            "-sc",
+            help="ESP32-only argument. Override default SPI Flash connection. "
+            "Value can be SPI, HSPI or a comma-separated list of 5 I/O numbers to use for SPI flash (CLK,Q,D,HD,CS).",
+            action=SpiConnectionAction,
+        )
 
     parser_load_ram = subparsers.add_parser(
-        'load_ram',
-        help='Download an image to RAM and execute')
-    parser_load_ram.add_argument('filename', help='Firmware image')
+        "load_ram", help="Download an image to RAM and execute"
+    )
+    parser_load_ram.add_argument("filename", help="Firmware image")
 
     parser_dump_mem = subparsers.add_parser(
-        'dump_mem',
-        help='Dump arbitrary memory to disk')
-    parser_dump_mem.add_argument('address', help='Base address', type=arg_auto_int)
-    parser_dump_mem.add_argument('size', help='Size of region to dump', type=arg_auto_int)
-    parser_dump_mem.add_argument('filename', help='Name of binary dump')
+        "dump_mem", help="Dump arbitrary memory to disk"
+    )
+    parser_dump_mem.add_argument("address", help="Base address", type=arg_auto_int)
+    parser_dump_mem.add_argument(
+        "size", help="Size of region to dump", type=arg_auto_int
+    )
+    parser_dump_mem.add_argument("filename", help="Name of binary dump")
 
     parser_read_mem = subparsers.add_parser(
-        'read_mem',
-        help='Read arbitrary memory location')
-    parser_read_mem.add_argument('address', help='Address to read', type=arg_auto_int)
+        "read_mem", help="Read arbitrary memory location"
+    )
+    parser_read_mem.add_argument("address", help="Address to read", type=arg_auto_int)
 
     parser_write_mem = subparsers.add_parser(
-        'write_mem',
-        help='Read-modify-write to arbitrary memory location')
-    parser_write_mem.add_argument('address', help='Address to write', type=arg_auto_int)
-    parser_write_mem.add_argument('value', help='Value', type=arg_auto_int)
-    parser_write_mem.add_argument('mask', help='Mask of bits to write', type=arg_auto_int, nargs='?', default='0xFFFFFFFF')
+        "write_mem", help="Read-modify-write to arbitrary memory location"
+    )
+    parser_write_mem.add_argument("address", help="Address to write", type=arg_auto_int)
+    parser_write_mem.add_argument("value", help="Value", type=arg_auto_int)
+    parser_write_mem.add_argument(
+        "mask",
+        help="Mask of bits to write",
+        type=arg_auto_int,
+        nargs="?",
+        default="0xFFFFFFFF",
+    )
 
     def add_spi_flash_subparsers(parent, allow_keep, auto_detect):
-        """ Add common parser arguments for SPI flash properties """
-        extra_keep_args = ['keep'] if allow_keep else []
+        """Add common parser arguments for SPI flash properties"""
+        extra_keep_args = ["keep"] if allow_keep else []
 
         if auto_detect and allow_keep:
             extra_fs_message = ", detect, or keep"
@@ -4168,162 +4855,286 @@ def main(argv=None, esp=None):
         else:
             extra_fs_message = ""
 
-        parent.add_argument('--flash_freq', '-ff', help='SPI Flash frequency',
-                            choices=extra_keep_args + ['40m', '26m', '20m', '80m'],
-                            default=os.environ.get('ESPTOOL_FF', 'keep' if allow_keep else '40m'))
-        parent.add_argument('--flash_mode', '-fm', help='SPI Flash mode',
-                            choices=extra_keep_args + ['qio', 'qout', 'dio', 'dout'],
-                            default=os.environ.get('ESPTOOL_FM', 'keep' if allow_keep else 'qio'))
-        parent.add_argument('--flash_size', '-fs', help='SPI Flash size in MegaBytes (1MB, 2MB, 4MB, 8MB, 16M)'
-                            ' plus ESP8266-only (256KB, 512KB, 2MB-c1, 4MB-c1)' + extra_fs_message,
-                            action=FlashSizeAction, auto_detect=auto_detect,
-                            default=os.environ.get('ESPTOOL_FS', 'keep' if allow_keep else '1MB'))
+        parent.add_argument(
+            "--flash_freq",
+            "-ff",
+            help="SPI Flash frequency",
+            choices=extra_keep_args + ["40m", "26m", "20m", "80m"],
+            default=os.environ.get("ESPTOOL_FF", "keep" if allow_keep else "40m"),
+        )
+        parent.add_argument(
+            "--flash_mode",
+            "-fm",
+            help="SPI Flash mode",
+            choices=extra_keep_args + ["qio", "qout", "dio", "dout"],
+            default=os.environ.get("ESPTOOL_FM", "keep" if allow_keep else "qio"),
+        )
+        parent.add_argument(
+            "--flash_size",
+            "-fs",
+            help="SPI Flash size in MegaBytes (1MB, 2MB, 4MB, 8MB, 16M)"
+            " plus ESP8266-only (256KB, 512KB, 2MB-c1, 4MB-c1)" + extra_fs_message,
+            action=FlashSizeAction,
+            auto_detect=auto_detect,
+            default=os.environ.get("ESPTOOL_FS", "keep" if allow_keep else "1MB"),
+        )
         add_spi_connection_arg(parent)
 
     parser_write_flash = subparsers.add_parser(
-        'write_flash',
-        help='Write a binary blob to flash')
+        "write_flash", help="Write a binary blob to flash"
+    )
 
-    parser_write_flash.add_argument('addr_filename', metavar='<address> <filename>', help='Address followed by binary filename, separated by space',
-                                    action=AddrFilenamePairAction)
-    parser_write_flash.add_argument('--erase-all', '-e',
-                                    help='Erase all regions of flash (not just write areas) before programming',
-                                    action="store_true")
+    parser_write_flash.add_argument(
+        "addr_filename",
+        metavar="<address> <filename>",
+        help="Address followed by binary filename, separated by space",
+        action=AddrFilenamePairAction,
+    )
+    parser_write_flash.add_argument(
+        "--erase-all",
+        "-e",
+        help="Erase all regions of flash (not just write areas) before programming",
+        action="store_true",
+    )
 
     add_spi_flash_subparsers(parser_write_flash, allow_keep=True, auto_detect=True)
-    parser_write_flash.add_argument('--no-progress', '-p', help='Suppress progress output', action="store_true")
-    parser_write_flash.add_argument('--verify', help='Verify just-written data on flash '
-                                    '(mostly superfluous, data is read back during flashing)', action='store_true')
-    parser_write_flash.add_argument('--encrypt', help='Apply flash encryption when writing data (required correct efuse settings)',
-                                    action='store_true')
+    parser_write_flash.add_argument(
+        "--no-progress", "-p", help="Suppress progress output", action="store_true"
+    )
+    parser_write_flash.add_argument(
+        "--verify",
+        help="Verify just-written data on flash "
+        "(mostly superfluous, data is read back during flashing)",
+        action="store_true",
+    )
+    parser_write_flash.add_argument(
+        "--encrypt",
+        help="Apply flash encryption when writing data (required correct efuse settings)",
+        action="store_true",
+    )
     # In order to not break backward compatibility, our list of encrypted files to flash is a new parameter
-    parser_write_flash.add_argument('--encrypt-files', metavar='<address> <filename>',
-                                    help='Files to be encrypted on the flash. Address followed by binary filename, separated by space.',
-                                    action=AddrFilenamePairAction)
-    parser_write_flash.add_argument('--ignore-flash-encryption-efuse-setting', help='Ignore flash encryption efuse settings ',
-                                    action='store_true')
+    parser_write_flash.add_argument(
+        "--encrypt-files",
+        metavar="<address> <filename>",
+        help="Files to be encrypted on the flash. Address followed by binary filename, separated by space.",
+        action=AddrFilenamePairAction,
+    )
+    parser_write_flash.add_argument(
+        "--ignore-flash-encryption-efuse-setting",
+        help="Ignore flash encryption efuse settings ",
+        action="store_true",
+    )
 
     compress_args = parser_write_flash.add_mutually_exclusive_group(required=False)
-    compress_args.add_argument('--compress', '-z', help='Compress data in transfer (default unless --no-stub is specified)',
-                               action="store_true", default=None)
-    compress_args.add_argument('--no-compress', '-u', help='Disable data compression during transfer (default if --no-stub is specified)',
-                               action="store_true")
+    compress_args.add_argument(
+        "--compress",
+        "-z",
+        help="Compress data in transfer (default unless --no-stub is specified)",
+        action="store_true",
+        default=None,
+    )
+    compress_args.add_argument(
+        "--no-compress",
+        "-u",
+        help="Disable data compression during transfer (default if --no-stub is specified)",
+        action="store_true",
+    )
 
-    subparsers.add_parser(
-        'run',
-        help='Run application code in flash')
+    subparsers.add_parser("run", help="Run application code in flash")
 
     parser_image_info = subparsers.add_parser(
-        'image_info',
-        help='Dump headers from an application image')
-    parser_image_info.add_argument('filename', help='Image file to parse')
+        "image_info", help="Dump headers from an application image"
+    )
+    parser_image_info.add_argument("filename", help="Image file to parse")
 
     parser_make_image = subparsers.add_parser(
-        'make_image',
-        help='Create an application image from binary files')
-    parser_make_image.add_argument('output', help='Output image file')
-    parser_make_image.add_argument('--segfile', '-f', action='append', help='Segment input file')
-    parser_make_image.add_argument('--segaddr', '-a', action='append', help='Segment base address', type=arg_auto_int)
-    parser_make_image.add_argument('--entrypoint', '-e', help='Address of entry point', type=arg_auto_int, default=0)
+        "make_image", help="Create an application image from binary files"
+    )
+    parser_make_image.add_argument("output", help="Output image file")
+    parser_make_image.add_argument(
+        "--segfile", "-f", action="append", help="Segment input file"
+    )
+    parser_make_image.add_argument(
+        "--segaddr",
+        "-a",
+        action="append",
+        help="Segment base address",
+        type=arg_auto_int,
+    )
+    parser_make_image.add_argument(
+        "--entrypoint",
+        "-e",
+        help="Address of entry point",
+        type=arg_auto_int,
+        default=0,
+    )
 
     parser_elf2image = subparsers.add_parser(
-        'elf2image',
-        help='Create an application image from ELF file')
-    parser_elf2image.add_argument('input', help='Input ELF file')
-    parser_elf2image.add_argument('--output', '-o', help='Output filename prefix (for version 1 image), or filename (for version 2 single image)', type=str)
-    parser_elf2image.add_argument('--version', '-e', help='Output image version', choices=['1', '2'], default='1')
-    parser_elf2image.add_argument('--min-rev', '-r', help='Minimum chip revision', choices=['0', '1', '2', '3'], default='0')
-    parser_elf2image.add_argument('--secure-pad', action='store_true',
-                                  help='Pad image so once signed it will end on a 64KB boundary. For Secure Boot v1 images only.')
-    parser_elf2image.add_argument('--secure-pad-v2', action='store_true',
-                                  help='Pad image to 64KB, so once signed its signature sector will start at the next 64K block. '
-                                  'For Secure Boot v2 images only.')
-    parser_elf2image.add_argument('--elf-sha256-offset', help='If set, insert SHA256 hash (32 bytes) of the input ELF file at specified offset in the binary.',
-                                  type=arg_auto_int, default=None)
-    parser_elf2image.add_argument('--use_segments', help='If set, ELF segments will be used instead of ELF sections to genereate the image.',
-                                  action='store_true')
+        "elf2image", help="Create an application image from ELF file"
+    )
+    parser_elf2image.add_argument("input", help="Input ELF file")
+    parser_elf2image.add_argument(
+        "--output",
+        "-o",
+        help="Output filename prefix (for version 1 image), or filename (for version 2 single image)",
+        type=str,
+    )
+    parser_elf2image.add_argument(
+        "--version", "-e", help="Output image version", choices=["1", "2"], default="1"
+    )
+    parser_elf2image.add_argument(
+        "--min-rev",
+        "-r",
+        help="Minimum chip revision",
+        choices=["0", "1", "2", "3"],
+        default="0",
+    )
+    parser_elf2image.add_argument(
+        "--secure-pad",
+        action="store_true",
+        help="Pad image so once signed it will end on a 64KB boundary. For Secure Boot v1 images only.",
+    )
+    parser_elf2image.add_argument(
+        "--secure-pad-v2",
+        action="store_true",
+        help="Pad image to 64KB, so once signed its signature sector will start at the next 64K block. "
+        "For Secure Boot v2 images only.",
+    )
+    parser_elf2image.add_argument(
+        "--elf-sha256-offset",
+        help="If set, insert SHA256 hash (32 bytes) of the input ELF file at specified offset in the binary.",
+        type=arg_auto_int,
+        default=None,
+    )
+    parser_elf2image.add_argument(
+        "--use_segments",
+        help="If set, ELF segments will be used instead of ELF sections to genereate the image.",
+        action="store_true",
+    )
 
     add_spi_flash_subparsers(parser_elf2image, allow_keep=False, auto_detect=False)
 
-    subparsers.add_parser(
-        'read_mac',
-        help='Read MAC address from OTP ROM')
+    subparsers.add_parser("read_mac", help="Read MAC address from OTP ROM")
 
-    subparsers.add_parser(
-        'chip_id',
-        help='Read Chip ID from OTP ROM')
+    subparsers.add_parser("chip_id", help="Read Chip ID from OTP ROM")
 
     parser_flash_id = subparsers.add_parser(
-        'flash_id',
-        help='Read SPI flash manufacturer and device ID')
+        "flash_id", help="Read SPI flash manufacturer and device ID"
+    )
     add_spi_connection_arg(parser_flash_id)
 
     parser_read_status = subparsers.add_parser(
-        'read_flash_status',
-        help='Read SPI flash status register')
+        "read_flash_status", help="Read SPI flash status register"
+    )
 
     add_spi_connection_arg(parser_read_status)
-    parser_read_status.add_argument('--bytes', help='Number of bytes to read (1-3)', type=int, choices=[1, 2, 3], default=2)
+    parser_read_status.add_argument(
+        "--bytes",
+        help="Number of bytes to read (1-3)",
+        type=int,
+        choices=[1, 2, 3],
+        default=2,
+    )
 
     parser_write_status = subparsers.add_parser(
-        'write_flash_status',
-        help='Write SPI flash status register')
+        "write_flash_status", help="Write SPI flash status register"
+    )
 
     add_spi_connection_arg(parser_write_status)
-    parser_write_status.add_argument('--non-volatile', help='Write non-volatile bits (use with caution)', action='store_true')
-    parser_write_status.add_argument('--bytes', help='Number of status bytes to write (1-3)', type=int, choices=[1, 2, 3], default=2)
-    parser_write_status.add_argument('value', help='New value', type=arg_auto_int)
+    parser_write_status.add_argument(
+        "--non-volatile",
+        help="Write non-volatile bits (use with caution)",
+        action="store_true",
+    )
+    parser_write_status.add_argument(
+        "--bytes",
+        help="Number of status bytes to write (1-3)",
+        type=int,
+        choices=[1, 2, 3],
+        default=2,
+    )
+    parser_write_status.add_argument("value", help="New value", type=arg_auto_int)
 
     parser_read_flash = subparsers.add_parser(
-        'read_flash',
-        help='Read SPI flash content')
+        "read_flash", help="Read SPI flash content"
+    )
     add_spi_connection_arg(parser_read_flash)
-    parser_read_flash.add_argument('address', help='Start address', type=arg_auto_int)
-    parser_read_flash.add_argument('size', help='Size of region to dump', type=arg_auto_int)
-    parser_read_flash.add_argument('filename', help='Name of binary dump')
-    parser_read_flash.add_argument('--no-progress', '-p', help='Suppress progress output', action="store_true")
+    parser_read_flash.add_argument("address", help="Start address", type=arg_auto_int)
+    parser_read_flash.add_argument(
+        "size", help="Size of region to dump", type=arg_auto_int
+    )
+    parser_read_flash.add_argument("filename", help="Name of binary dump")
+    parser_read_flash.add_argument(
+        "--no-progress", "-p", help="Suppress progress output", action="store_true"
+    )
 
     parser_verify_flash = subparsers.add_parser(
-        'verify_flash',
-        help='Verify a binary blob against flash')
-    parser_verify_flash.add_argument('addr_filename', help='Address and binary file to verify there, separated by space',
-                                     action=AddrFilenamePairAction)
-    parser_verify_flash.add_argument('--diff', '-d', help='Show differences',
-                                     choices=['no', 'yes'], default='no')
+        "verify_flash", help="Verify a binary blob against flash"
+    )
+    parser_verify_flash.add_argument(
+        "addr_filename",
+        help="Address and binary file to verify there, separated by space",
+        action=AddrFilenamePairAction,
+    )
+    parser_verify_flash.add_argument(
+        "--diff", "-d", help="Show differences", choices=["no", "yes"], default="no"
+    )
     add_spi_flash_subparsers(parser_verify_flash, allow_keep=True, auto_detect=True)
 
     parser_erase_flash = subparsers.add_parser(
-        'erase_flash',
-        help='Perform Chip Erase on SPI flash')
+        "erase_flash", help="Perform Chip Erase on SPI flash"
+    )
     add_spi_connection_arg(parser_erase_flash)
 
     parser_erase_region = subparsers.add_parser(
-        'erase_region',
-        help='Erase a region of the flash')
+        "erase_region", help="Erase a region of the flash"
+    )
     add_spi_connection_arg(parser_erase_region)
-    parser_erase_region.add_argument('address', help='Start address (must be multiple of 4096)', type=arg_auto_int)
-    parser_erase_region.add_argument('size', help='Size of region to erase (must be multiple of 4096)', type=arg_auto_int)
+    parser_erase_region.add_argument(
+        "address", help="Start address (must be multiple of 4096)", type=arg_auto_int
+    )
+    parser_erase_region.add_argument(
+        "size",
+        help="Size of region to erase (must be multiple of 4096)",
+        type=arg_auto_int,
+    )
 
     parser_merge_bin = subparsers.add_parser(
-        'merge_bin',
-        help='Merge multiple raw binary files into a single file for later flashing')
+        "merge_bin",
+        help="Merge multiple raw binary files into a single file for later flashing",
+    )
 
-    parser_merge_bin.add_argument('--output', '-o', help='Output filename', type=str, required=True)
-    parser_merge_bin.add_argument('--format', '-f', help='Format of the output file', choices='raw', default='raw')  # for future expansion
+    parser_merge_bin.add_argument(
+        "--output", "-o", help="Output filename", type=str, required=True
+    )
+    parser_merge_bin.add_argument(
+        "--format", "-f", help="Format of the output file", choices="raw", default="raw"
+    )  # for future expansion
     add_spi_flash_subparsers(parser_merge_bin, allow_keep=True, auto_detect=False)
 
-    parser_merge_bin.add_argument('--target-offset', '-t', help='Target offset where the output file will be flashed',
-                                  type=arg_auto_int, default=0)
-    parser_merge_bin.add_argument('--fill-flash-size', help='If set, the final binary file will be padded with FF '
-                                  'bytes up to this flash size.', action=FlashSizeAction)
-    parser_merge_bin.add_argument('addr_filename', metavar='<address> <filename>',
-                                  help='Address followed by binary filename, separated by space',
-                                  action=AddrFilenamePairAction)
+    parser_merge_bin.add_argument(
+        "--target-offset",
+        "-t",
+        help="Target offset where the output file will be flashed",
+        type=arg_auto_int,
+        default=0,
+    )
+    parser_merge_bin.add_argument(
+        "--fill-flash-size",
+        help="If set, the final binary file will be padded with FF "
+        "bytes up to this flash size.",
+        action=FlashSizeAction,
+    )
+    parser_merge_bin.add_argument(
+        "addr_filename",
+        metavar="<address> <filename>",
+        help="Address followed by binary filename, separated by space",
+        action=AddrFilenamePairAction,
+    )
 
-    subparsers.add_parser(
-        'version', help='Print esptool version')
+    subparsers.add_parser("version", help="Print esptool version")
 
-    subparsers.add_parser('get_security_info', help='Get some security-related data')
+    subparsers.add_parser("get_security_info", help="Get some security-related data")
 
     # internal sanity check - every operation matches a module function of the same name
     for operation in subparsers.choices.keys():
@@ -4332,7 +5143,7 @@ def main(argv=None, esp=None):
     argv = expand_file_arguments(argv or sys.argv[1:])
 
     args = parser.parse_args(argv)
-    print('esptool.py v%s' % __version__)
+    print("esptool.py v%s" % __version__)
 
     # operation function can take 1 arg (args), 2 args (esp, arg)
     # or be a member function of the ESPLoader class.
@@ -4345,8 +5156,14 @@ def main(argv=None, esp=None):
     # and --encrypt-files, which represents the list of files to encrypt.
     # The reason is that allowing both at the same time increases the chances of
     # having contradictory lists (e.g. one file not available in one of list).
-    if args.operation == "write_flash" and args.encrypt and args.encrypt_files is not None:
-        raise FatalError("Options --encrypt and --encrypt-files must not be specified at the same time.")
+    if (
+        args.operation == "write_flash"
+        and args.encrypt
+        and args.encrypt_files is not None
+    ):
+        raise FatalError(
+            "Options --encrypt and --encrypt-files must not be specified at the same time."
+        )
 
     operation_func = globals()[args.operation]
 
@@ -4356,9 +5173,13 @@ def main(argv=None, esp=None):
     else:
         operation_args = inspect.getfullargspec(operation_func).args
 
-    if operation_args[0] == 'esp':  # operation function takes an ESPLoader connection object
+    if (
+        operation_args[0] == "esp"
+    ):  # operation function takes an ESPLoader connection object
         if args.before != "no_reset_no_sync":
-            initial_baud = min(ESPLoader.ESP_ROM_BAUD, args.baud)  # don't sync faster than the default baud rate
+            initial_baud = min(
+                ESPLoader.ESP_ROM_BAUD, args.baud
+            )  # don't sync faster than the default baud rate
         else:
             initial_baud = args.baud
 
@@ -4367,12 +5188,21 @@ def main(argv=None, esp=None):
             print("Found %d serial ports" % len(ser_list))
         else:
             ser_list = [args.port]
-        esp = esp or get_default_connected_device(ser_list, port=args.port, connect_attempts=args.connect_attempts,
-                                                  initial_baud=initial_baud, chip=args.chip, trace=args.trace,
-                                                  before=args.before)
+        esp = esp or get_default_connected_device(
+            ser_list,
+            port=args.port,
+            connect_attempts=args.connect_attempts,
+            initial_baud=initial_baud,
+            chip=args.chip,
+            trace=args.trace,
+            before=args.before,
+        )
 
         if esp is None:
-            raise FatalError("Could not connect to an Espressif device on any of the %d available serial ports." % len(ser_list))
+            raise FatalError(
+                "Could not connect to an Espressif device on any of the %d available serial ports."
+                % len(ser_list)
+            )
 
         if esp.secure_download_mode:
             print("Chip is %s in Secure Download Mode" % esp.CHIP_NAME)
@@ -4384,10 +5214,14 @@ def main(argv=None, esp=None):
 
         if not args.no_stub:
             if esp.secure_download_mode:
-                print("WARNING: Stub loader is not supported in Secure Download Mode, setting --no-stub")
+                print(
+                    "WARNING: Stub loader is not supported in Secure Download Mode, setting --no-stub"
+                )
                 args.no_stub = True
             elif not esp.IS_STUB and esp.stub_is_disabled:
-                print("WARNING: Stub loader has been disabled for compatibility, setting --no-stub")
+                print(
+                    "WARNING: Stub loader has been disabled for compatibility, setting --no-stub"
+                )
                 args.no_stub = True
             else:
                 esp = esp.run_stub()
@@ -4399,12 +5233,17 @@ def main(argv=None, esp=None):
             try:
                 esp.change_baud(args.baud)
             except NotImplementedInROMError:
-                print("WARNING: ROM doesn't support changing baud rate. Keeping initial baud rate %d" % initial_baud)
+                print(
+                    "WARNING: ROM doesn't support changing baud rate. Keeping initial baud rate %d"
+                    % initial_baud
+                )
 
         # override common SPI flash parameter stuff if configured to do so
         if hasattr(args, "spi_connection") and args.spi_connection is not None:
             if esp.CHIP_NAME != "ESP32":
-                raise FatalError("Chip %s does not support --spi-connection option." % esp.CHIP_NAME)
+                raise FatalError(
+                    "Chip %s does not support --spi-connection option." % esp.CHIP_NAME
+                )
             print("Configuring SPI flash mode...")
             esp.flash_spi_attach(args.spi_connection)
         elif args.no_stub:
@@ -4415,7 +5254,7 @@ def main(argv=None, esp=None):
         if hasattr(args, "flash_size"):
             print("Configuring flash size...")
             detect_flash_size(esp, args)
-            if args.flash_size != 'keep':  # TODO: should set this even with 'keep'
+            if args.flash_size != "keep":  # TODO: should set this even with 'keep'
                 esp.flash_set_parameters(flash_size_bytes(args.flash_size))
 
         try:
@@ -4430,17 +5269,17 @@ def main(argv=None, esp=None):
         # Handle post-operation behaviour (reset or other)
         if operation_func == load_ram:
             # the ESP is now running the loaded image, so let it run
-            print('Exiting immediately.')
-        elif args.after == 'hard_reset':
+            print("Exiting immediately.")
+        elif args.after == "hard_reset":
             esp.hard_reset()
-        elif args.after == 'soft_reset':
-            print('Soft resetting...')
+        elif args.after == "soft_reset":
+            print("Soft resetting...")
             # flash_finish will trigger a soft reset
             esp.soft_reset(False)
-        elif args.after == 'no_reset_stub':
-            print('Staying in flasher stub.')
+        elif args.after == "no_reset_stub":
+            print("Staying in flasher stub.")
         else:  # args.after == 'no_reset'
-            print('Staying in bootloader.')
+            print("Staying in bootloader.")
             if esp.IS_STUB:
                 esp.soft_reset(True)  # exit stub back to ROM loader
 
@@ -4453,13 +5292,15 @@ def main(argv=None, esp=None):
 
 def get_port_list():
     if list_ports is None:
-        raise FatalError("Listing all serial ports is currently not available. Please try to specify the port when "
-                         "running esptool.py or update the pyserial package to the latest version")
+        raise FatalError(
+            "Listing all serial ports is currently not available. Please try to specify the port when "
+            "running esptool.py or update the pyserial package to the latest version"
+        )
     return sorted(ports.device for ports in list_ports.comports())
 
 
 def expand_file_arguments(argv):
-    """ Any argument starting with "@" gets replaced with all values read from a text file.
+    """Any argument starting with "@" gets replaced with all values read from a text file.
     Text file arguments can be split by newline or by space.
     Values are added "as-is", as if they were specified in this order on the command line.
     """
@@ -4480,10 +5321,11 @@ def expand_file_arguments(argv):
 
 
 class FlashSizeAction(argparse.Action):
-    """ Custom flash size parser class to support backwards compatibility with megabit size arguments.
+    """Custom flash size parser class to support backwards compatibility with megabit size arguments.
 
     (At next major relase, remove deprecated sizes and this can become a 'normal' choices= argument again.)
     """
+
     def __init__(self, option_strings, dest, nargs=1, auto_detect=False, **kwargs):
         super(FlashSizeAction, self).__init__(option_strings, dest, nargs, **kwargs)
         self._auto_detect = auto_detect
@@ -4491,15 +5333,18 @@ class FlashSizeAction(argparse.Action):
     def __call__(self, parser, namespace, values, option_string=None):
         try:
             value = {
-                '2m': '256KB',
-                '4m': '512KB',
-                '8m': '1MB',
-                '16m': '2MB',
-                '32m': '4MB',
-                '16m-c1': '2MB-c1',
-                '32m-c1': '4MB-c1',
+                "2m": "256KB",
+                "4m": "512KB",
+                "8m": "1MB",
+                "16m": "2MB",
+                "32m": "4MB",
+                "16m-c1": "2MB-c1",
+                "32m-c1": "4MB-c1",
             }[values[0]]
-            print("WARNING: Flash size arguments in megabits like '%s' are deprecated." % (values[0]))
+            print(
+                "WARNING: Flash size arguments in megabits like '%s' are deprecated."
+                % (values[0])
+            )
             print("Please use the equivalent size '%s'." % (value))
             print("Megabit arguments may be removed in a future release.")
         except KeyError:
@@ -4508,16 +5353,20 @@ class FlashSizeAction(argparse.Action):
         known_sizes = dict(ESP8266ROM.FLASH_SIZES)
         known_sizes.update(ESP32ROM.FLASH_SIZES)
         if self._auto_detect:
-            known_sizes['detect'] = 'detect'
-            known_sizes['keep'] = 'keep'
+            known_sizes["detect"] = "detect"
+            known_sizes["keep"] = "keep"
         if value not in known_sizes:
-            raise argparse.ArgumentError(self, '%s is not a known flash size. Known sizes: %s' % (value, ", ".join(known_sizes.keys())))
+            raise argparse.ArgumentError(
+                self,
+                "%s is not a known flash size. Known sizes: %s"
+                % (value, ", ".join(known_sizes.keys())),
+            )
         setattr(namespace, self.dest, value)
 
 
 class SpiConnectionAction(argparse.Action):
-    """ Custom action to parse 'spi connection' override. Values are SPI, HSPI, or a sequence of 5 pin numbers separated by commas.
-    """
+    """Custom action to parse 'spi connection' override. Values are SPI, HSPI, or a sequence of 5 pin numbers separated by commas."""
+
     def __call__(self, parser, namespace, value, option_string=None):
         if value.upper() == "SPI":
             value = 0
@@ -4526,27 +5375,44 @@ class SpiConnectionAction(argparse.Action):
         elif "," in value:
             values = value.split(",")
             if len(values) != 5:
-                raise argparse.ArgumentError(self, '%s is not a valid list of comma-separate pin numbers. Must be 5 numbers - CLK,Q,D,HD,CS.' % value)
+                raise argparse.ArgumentError(
+                    self,
+                    "%s is not a valid list of comma-separate pin numbers. Must be 5 numbers - CLK,Q,D,HD,CS."
+                    % value,
+                )
             try:
                 values = tuple(int(v, 0) for v in values)
             except ValueError:
-                raise argparse.ArgumentError(self, '%s is not a valid argument. All pins must be numeric values' % values)
+                raise argparse.ArgumentError(
+                    self,
+                    "%s is not a valid argument. All pins must be numeric values"
+                    % values,
+                )
             if any([v for v in values if v > 33 or v < 0]):
-                raise argparse.ArgumentError(self, 'Pin numbers must be in the range 0-33.')
+                raise argparse.ArgumentError(
+                    self, "Pin numbers must be in the range 0-33."
+                )
             # encode the pin numbers as a 32-bit integer with packed 6-bit values, the same way ESP32 ROM takes them
             # TODO: make this less ESP32 ROM specific somehow...
             clk, q, d, hd, cs = values
             value = (hd << 24) | (cs << 18) | (d << 12) | (q << 6) | clk
         else:
-            raise argparse.ArgumentError(self, '%s is not a valid spi-connection value. '
-                                         'Values are SPI, HSPI, or a sequence of 5 pin numbers CLK,Q,D,HD,CS).' % value)
+            raise argparse.ArgumentError(
+                self,
+                "%s is not a valid spi-connection value. "
+                "Values are SPI, HSPI, or a sequence of 5 pin numbers CLK,Q,D,HD,CS)."
+                % value,
+            )
         setattr(namespace, self.dest, value)
 
 
 class AddrFilenamePairAction(argparse.Action):
-    """ Custom parser class for the address/filename pairs passed as arguments """
-    def __init__(self, option_strings, dest, nargs='+', **kwargs):
-        super(AddrFilenamePairAction, self).__init__(option_strings, dest, nargs, **kwargs)
+    """Custom parser class for the address/filename pairs passed as arguments"""
+
+    def __init__(self, option_strings, dest, nargs="+", **kwargs):
+        super(AddrFilenamePairAction, self).__init__(
+            option_strings, dest, nargs, **kwargs
+        )
 
     def __call__(self, parser, namespace, values, option_string=None):
         # validate pair arguments
@@ -4555,13 +5421,18 @@ class AddrFilenamePairAction(argparse.Action):
             try:
                 address = int(values[i], 0)
             except ValueError:
-                raise argparse.ArgumentError(self, 'Address "%s" must be a number' % values[i])
+                raise argparse.ArgumentError(
+                    self, 'Address "%s" must be a number' % values[i]
+                )
             try:
-                argfile = open(values[i + 1], 'rb')
+                argfile = open(values[i + 1], "rb")
             except IOError as e:
                 raise argparse.ArgumentError(self, e)
             except IndexError:
-                raise argparse.ArgumentError(self, 'Must be pairs of an address and the binary filename to write there')
+                raise argparse.ArgumentError(
+                    self,
+                    "Must be pairs of an address and the binary filename to write there",
+                )
             pairs.append((address, argfile))
 
         # Sort the addresses and check for overlapping
@@ -4571,16 +5442,24 @@ class AddrFilenamePairAction(argparse.Action):
             size = argfile.tell()
             argfile.seek(0)
             sector_start = address & ~(ESPLoader.FLASH_SECTOR_SIZE - 1)
-            sector_end = ((address + size + ESPLoader.FLASH_SECTOR_SIZE - 1) & ~(ESPLoader.FLASH_SECTOR_SIZE - 1)) - 1
+            sector_end = (
+                (address + size + ESPLoader.FLASH_SECTOR_SIZE - 1)
+                & ~(ESPLoader.FLASH_SECTOR_SIZE - 1)
+            ) - 1
             if sector_start < end:
-                message = 'Detected overlap at address: 0x%x for file: %s' % (address, argfile.name)
+                message = "Detected overlap at address: 0x%x for file: %s" % (
+                    address,
+                    argfile.name,
+                )
                 raise argparse.ArgumentError(self, message)
             end = sector_end
         setattr(namespace, self.dest, pairs)
 
 
 # Binary stub code (see flasher_stub dir for source & details)
-ESP8266ROM.STUB_CODE = eval(zlib.decompress(base64.b64decode(b"""
+ESP8266ROM.STUB_CODE = eval(
+    zlib.decompress(
+        base64.b64decode(b"""
 eNq9Pftj1DbS/4rthCQbkiLZXq/Mo2w2yQItXCEcKddL28gvelxpwzZXcj34/vbP85Jl7yaB67U/LFl5ZWk0M5q3xH8265/OF//evB1oNUlNmmTjeCfYrOy5bZ8VmycXypxcGH1y0dT328aYP2n7Ue0nbj9J+5lw\
 O+FPQe0iP7mo2t+0mp5c1I3X0FXbMNworGv80PZzfer2cY6Nc/ft5KJUruH3Ni0sleVG03gNfKEYvNB9e9n+Wg6etf9WDb8OC6kVNu64b6sGouUtdWjX1w5Va2y0S6pjfmxbTNUJNtr56xS/tf/W40unWPWtXVmd\
 DZ597c2ew/IrwVLj4d1mbrK2Ufj4K1fiuC7dXPojofv0b5GD43sPoqL2YFWa+U15fOi3k0E7HbTHg/ak1z7vtRb9vnowt879dug3ej33/Ibtj2EGY5bD9en+ms2gjd/jQTsZtNNBOxu0zaBd9tt6AI/u9Q/8Rq/n\
@@ -4650,8 +5529,12 @@ sia6FsXKK9HJAvclGGmo+SA64E6lc/oD7+zJ/iJlbNphEqBJo/0uQVTzvRyEV3e960QOTGz8ZRT+h3eH
 yxJ+uniFiFHsLiBCo/4BZ0AAe6UXeFCZd623HE5RUKZVxzSYnBqcbER8WctSWkRuRiuAw8c4FR4ZiUa8sXoRGWcs4T1oY/QOEBrsjTdC9UW7DI/nfWNZSdF7rTPR3KvYe6gkimwNa7PgwpgmwzsFEjgCU4xHTw+8\
 i+zS7hCdIGaCxzAVM5AuInfyRGkw6IuDYw6n1JNMYmmRD4Ch4hd8Msm8EEq8yoyjz8Gj4y6Myb3aRWwB/LEPP8ROLlsCBWEo8tgCO2M4m2Ous2v8DjJLWT6/DpCl66mxzCDD4c+DRP7nBcoULr0T+9jtfpa7pr//\
 5dwuzr3/OyU1/H+n+L8kk1ilxnz4f3giyVw=\
-""")))
-ESP32ROM.STUB_CODE = eval(zlib.decompress(base64.b64decode(b"""
+""")
+    )
+)
+ESP32ROM.STUB_CODE = eval(
+    zlib.decompress(
+        base64.b64decode(b"""
 eNqVWm1z2zYS/iuyEtmRL+kAFEUCvutEdh3ZTtKp3TaKk1PvSoJkk7uMx3Z0Y8VN/vth3wiQUtO7D7JJEFzsLnaffQF/31vV69XewaDcW66V8T+1XDfp0+Vau+gGLtqbIl2u69LfVDAtPMkO4XLHXxf+1yzXTg1g\
 BKgm/lljO8OP/J90MFgt19YvVSf+NvO/aVhNKXhrSm8Z7f9nHQqeFaDt2TGGuC9gTHmStQriqHLYAAt+NPdTgUYKdIBT3SFoaZqu/KiKpDYDFr0xsaiec3i/6jHlmfEcwEyjHi5O6SnOLP6Xmf3V4afVoN2JQW9P\
 8GeEoxrU5US8kkgqR9oIC7OkyFUZKdj2OLTJO7oII6jqxadNUTzFz340AWmGajCgrdkmjlIz4rcWZv08vy+2CKzUVaQ412fL9gTqcrV9TdJ0f0xpetsptmggID+ckA565o3cmCPg+QFZbQFaN0EQV5AlG5gF2gfF\
@@ -4684,8 +5567,12 @@ UWCYq78Px9NO35wTz4Uc1+ofWDEV8V7yqVQjFZahUz/Mq2XMSW3S0egvgGel2YW1bkj6SocoWrBxOjz9
 J/k+AcJ/U60tgUxhPE+20echd62yMZ8PYJjNCACLKZ8R6ZR9CS0uP3s1j76NAROxbRXzgTQMXMOA5bYgNEcCBXN2OX8fcMFyryhMsGdv5o1MOB0tUmI1HP6kW7BMDwRAv9l8arTuD87/0a4AVp5xHyEs8vjPAHN3\
 S26polZG9pq10Tk3bL/kk4XawuFR+FoL8xv8iCoJHzYY1qqkSgo/AJp8pq5pyB93abrKd4e0FaZX426cp6vxA1kXfXUohBtoWNGaw/Zcfi98mEWs4ewnfHi17cy+ks/0RLSs8+owsNLV1d7jAX4u+s+Pq+IWPhrV\
 Kk+niVdi6p/UV6vbT+2gnurMD1bFqoi+LuWzjT1+EhOaZGo6TdMv/wXshTKs\
-""")))
-ESP32S2ROM.STUB_CODE = eval(zlib.decompress(base64.b64decode(b"""
+""")
+    )
+)
+ESP32S2ROM.STUB_CODE = eval(
+    zlib.decompress(
+        base64.b64decode(b"""
 eNqVW3t33TQS/yo3TvNsu0i2ry13YfMALild6AvSwuacxZbtcvb05CRpIEkp+9lX87LG9i2wf9zGlqXRSDP6zUv9bee6u73eebRods5ujQs/A7+fzm6tVy/0wC+1v39223cHoU9sLo7gz0b4UIdff3brzQJagGQa\
 vvXVqHk3/JMvwmOVh1+YqktDSxF+Sz0bDFzSQGfD32JEJLAC5AMF54j7GtrMdSBn1HKapAcuQmsZugKNHOgAs3ZEsKJutg2tAw/fLQ4PvjOHB7TCwC2MaSeMBAbCrA6ezL3TE/qKPeu/0nM8I/wehFnhL/9RPyeM\
 dLAzXlbSECXjaeFxPl4UMtOovawmjFXpz/QQW3BXT+/mKwgUP4TWFBaRGJAjSGG+CvgdEr+dMBv6BRFUdWSla9V++Slb1WRBY67Wz0kbPG0zlkcb1l8gID/skC9EzhvCijsGhjdJO2vYchdX4WvSWAe9YOthV1EE\
@@ -4723,8 +5610,12 @@ Ds2dbB8ZN44gwbHr+FpVrdrkckbFl1YoJrxHUYcEh626a2DtGjOKud0GGAUJVjZKvJbThjcpoYNEMY3c
 GQa8KIR1EF+vAAbmbotdiY4zuiQF6R60vIPxKPe+n+fmnH9MpBt0Ul+JtimL4+FKgy++m36qiN4LNFebYD/AX+iWWawVYi2w5RpNyiowLWl383YDORiNbRRuWA6FqnRLXa2KQMkl2AkxfJaCBlRYx4Q/dvOskmL4\
 ED/sxmvtqKt42zxVTknBVtgMF09gxAdaO37tOP7EJEK5nfCaij+5kmf2NmVePImJEO7BTaM5xfh5RDLWUmINe/M9XT3XMEcr/5lBllaMhiaRlfFe7TxY4P+f+fe76/oK/heNNWVWmWVR5OFLd359dTc0lstlGhrb\
 +rqe/Hebvj3Y4S8jQkWaGpP//j8geRE3\
-""")))
-ESP32S3BETA2ROM.STUB_CODE = eval(zlib.decompress(base64.b64decode(b"""
+""")
+    )
+)
+ESP32S3BETA2ROM.STUB_CODE = eval(
+    zlib.decompress(
+        base64.b64decode(b"""
 eNqVW3t33Lax/yqrlWU9bLcEd5cEnDaWkliWk+ZWThzFcXVODYKknRxfHVne3JVcu5+9nBcwfMg3/UMSCeIxM5jHbwbQv3bXzfV69+Gs2j2/Nsvza5udX2eLV92vTL34cO/8OlSPutfUpzjiXub8uq26n7Z7D0+7\
 jtmMvjjX/bVdQ0EDoS2OsDQidvaWOuPHkj56aM/WXSN/bDL6m2VbXY9iMAX2ys87Vhro201k6q5LllbO4nj46TgzQb2kXvAlvRCnW4lNXhGX6761vte8B9zOukfX8ey6BZq8awEZrPQaR4kD4LlZTQlkmXiPwmg0\
 E9W8Raavm05mFuZbwjxArOlN6KhbXyLP8dOr55rPjmYYWY+Fu6a9t9mdsxP6ij39H+k53on7syj22WgDgEMhByUThKuoaaxbcVVm0Cl1RF1yA/Jc/oYeUgtK+OxmUp0+dq05sDLPYE9hRya1KjskehshtuvXbYfz\
@@ -4767,8 +5658,12 @@ gtxxr2ayxf8hUEt2V/E1sPyGi894czFzR/auzCCnjohXXIyHO/LfOBT3DN1gBcDn+PILBbiMVsp4YzGd
 kXalU3a1Tgi/kX/Fy7tUfInjESx5uVwUUYRflT3B5Zhww2lQxoPQ0YNat8q9wHJ1scfn07iJkBcWNzqUlPs/HSuzgP+zxP8BQMx6qNRKAk8IAOaKvw4/uf2fwNS+wKi1fUaowXLRwKhLTJ7TRytJUT12spSQDrV8\
 lTwT/UAaAuaH3jLskE7HgqjyknitYzBfk6mkuvjTcO7bbjY78ewxr+DzEvrvLYqRIeQJpCD2L1V6itBu8ZFOINKlorvcfXV3zke8hap36DvfGdyipPVg8TCXCVuOtLScBMOAEdSlW2nY/YG6SLi85YJ5Lf+lKLwV\
 vSnmiaa+sHbvz/A/gP/5fu2v4P+ATVaWi9JlZd59aS7WVzfSaM3SFV1j7dee/2FYnVvv8hc9UZaXrijsp/8AQ2z1qA==\
-""")))
-ESP32S3ROM.STUB_CODE = eval(zlib.decompress(base64.b64decode(b"""
+""")
+    )
+)
+ESP32S3ROM.STUB_CODE = eval(
+    zlib.decompress(
+        base64.b64decode(b"""
 eNqVW3t31Eay/yrj8QPbwF21ZkbqJnuDnQTjJPuAhDiE63MurZYEyWF9jJmcsb2wn31Vr+7Sw2z2D8OM1I/qev6quuaf99bN9freo1l17/zaLM+vbXZ+nS1ed/9k6osP98+vQ/W4+5rGFMc8ypxft1X313bfw7fd\
 wGxGb5zr/rfdg4ImwrM4w9KMONhbGowvS3rp4Xm27h7yyyaj/7NsqxtRDJbAUfl5d5QGxnYLmbobkqWdszgf/rqTmaC+pFHwJn2hk26lY/KOuF33rvW9x/tw2ln30XVndt0GTd49AR6s9B7H6QRw5mY1xZBlOntk\
 RqMPUc1bPPR10/HMwnpLWAeINb0FHQ3rc+QFvnr9Qp+zoxlm1mPmrkn2Nts5O6W3ONL/kZFjSTyYRbbPRgKAEwo5yJkgp4qaxroVd+UDOqWOqEtuQJ7L39KH9AQ5fHYzqU4fu6c5HGWegUxBIpNalR0RvY0Q243r\
@@ -4811,8 +5706,12 @@ EfGKi/FwV36EQ3HPULsqAD7HPS8U4OS3HyxYTOdqya0f0MW65Mu1bmkJ42TLYQ6D11qeO6+tbOLF2OTm
 4TYo40no6EGtW+VeYLu62OeraRQi5IXFjQ4l5cFPJ8os4OeV2O2PmPVIqZUEnhAAzBX/O3zlDn4CU/sCo9b2GaEGy0UDo3qXPKePVpKieuxkKSEdavkqeSb6gzQEzA+9ZdglnY4FUeUlsaNjsF6jfkRhi/8Zrn1X\
 G7MTzx7zCr4voR9tUYwMIU8gBbF/qdJThHaLj3QDkZqJ9nj4am/OF7yFqnfoBu8MmidpP9g8zGXBliMtbSfBMGAEdakZDYc/VB2Eyzu6yWv5caKcregtMU809Zl178EMf/j7/x/W/gp+/muyslyULivz7k1zsb66\
 kYfWLF3RPaz92vPvhNWt9T1+oxfK8tIVhf30bx8B7is=\
-""")))
-ESP32C3ROM.STUB_CODE = eval(zlib.decompress(base64.b64decode(b"""
+""")
+    )
+)
+ESP32C3ROM.STUB_CODE = eval(
+    zlib.decompress(
+        base64.b64decode(b"""
 eNqVWmt7EzcW/itpEkjhaXcley4aaINNbZwLsNCHkg1rtsxoZlJomy3BLGG3+e+r91xGYwcb9kNiW9LoHJ3re47mv3uL5nKxd2er2hvPL63dnl/65Gb4N5hfmix8hr8qz8OP5BXmZ/PL2oXhKk9krMon4be7N5+P\
 5peFnV+6ij+b8FQ1GG2H6WIwCbsbTIZ9nQnfXVjthvPLkvYOf2HQDt/PL9s0/Gh5ZREm6xQ0+Glr5Tv+zKsjEA7fsE0RnqBRMF8+Buc/4ixyjAYH8/I0kQust/VpfsTMX3rzEAwswmhCDFyEEwSe2sGomuwEAm6X\
 eagGh4GpweT+4XZ41qRlPJSTQ+3Nz9ce6CqMBgJN4NkW4UsbZnxgvmrz8Bz4+vM4rKtZjni2bfN8zYSSHrNoVGF1ndNJeT8wn4nMBp3woIKwHXQ5xOcPV8KLOyG1gflppGPCpyuWlLhKtLh3JaSZwqjHg1KKv63/\
@@ -4847,8 +5746,12 @@ U7OWzvgec0J4AEN0S6pYeq1IXTyMM/vrV3rsjcAHu/5UIaLKpk8noUszqvkX52Kkfn5r5996w6q2k3Fr
 D/6UylRgsraarP4NJfSaap00X+H/4IQOvyfAAnbjNWUgvxDGq+W8CCrV4ASpgUAF13baCZc2hOm9AuFjpqKIJy8Q0FtCFF1KzkpNJjcRemzgrzqRjk2hHikoWLLJgpvHhNU1DflIXNJI3y9fyr2Dn8TgRo+VSvlv\
 5JDXfGuNG0Fs62Hu7adMjrA2RTYnWccpub9K0+Tzpr91Q1xIarSKCuEnLVr92bMHaPVnpzfR6s9ewCLQ7M+OW5Tr2cMHCBnZo/mi6/bvfbNFL/v+/G5RXuCVX2vyPLHWJSbMNOeLi4/d4DBxLgzW5aKkd4Mh1hG5\
 xp4M93cxNksKk1z9D2WAtrU=\
-""")))
-ESP32C6BETAROM.STUB_CODE = eval(zlib.decompress(base64.b64decode(b"""
+""")
+    )
+)
+ESP32C6BETAROM.STUB_CODE = eval(
+    zlib.decompress(
+        base64.b64decode(b"""
 eNrFWmt7E8cV/ivGNnZC87Qz0t6GBCOBjGzAlKQE11S07M7uuuSiJxg5mDb67533XDQr2ZL51g+ypdndmTPnvOc9l9n/7s+aq9n+/a1qf3Jl7OTKhk+Vh+/4mHdPJ1e+CN/6k6vSTa4KGt0Lg+WL8Cf7IfxJwlAW\
 /jfb4Y+XpxN6enLV1mc5zfEw/DHPw/z9WRjF5XZyMblqTPjVG1SjnbBAscsyVL3jyVXdGz063g7PmrQMC/fCJ9xbFIPwpz/Zn0yxAua7DDOkNB/d5fJ5GA0LNEFm68KXNlzxQfiqzSf7JNcfz8J9dbi/4mfbNs/X\
 XNClh6wa2mn41HVOO+X5IHwmOustlBc+QXUufHwf/x/PRZbiFHscQPjDuI4J/ws3ZBXcvKh7OJeleYVBRwZdKf62/jEMwLOH9a5PDYsl+QjqCfZxfZ43WDTYyPlnujLsHR4qw8O+fZtbVqfts535dlschUXqcZjb\
@@ -4881,8 +5784,12 @@ QhR9tvr6ixRTpJ5T6X1bwvMlg7mSV50U3BWX5/vCK5QQ9OWsNo8Nx5sh8jjupzAHm5TwkBmw8jfXHmpy
 lw9azsIujh6hTXmfRWSR/wJDbI97R/I6C8OpSP+QIlU4XHtKVj994WBE8nXa9NB70WP/3Jf8goo0DR+Upw041tN+kUBVvVOECTofpfpND15SObw2nXcxfIxaRH3yGgO9lUI0U3KEajI5A1BL4X/dkx6KU9eUnIMi\
 C9EF9V/1LCGPpz8mX4SUZR+lkN2T8l6JTp8065MVfLLrnrceqWsBv5V9ZgBQGt4QQigmFbcIYEzyRX4y0AZ/Iq0oKpFftq+A11dPQhyosrO9NwhrbwCff+DysxblfPb8yQkun0xmnSY+UYLZ/2aL3vj818dZeYH3\
 Pq3J88TaIjHhSjOdXXxeDPb7vSIM1uWs1BdEAargTPsy3J3F2CxxJpn/D+2ZEsk=\
-""")))
-ESP32H2ROM.STUB_CODE = eval(zlib.decompress(base64.b64decode(b"""
+""")
+    )
+)
+ESP32H2ROM.STUB_CODE = eval(
+    zlib.decompress(
+        base64.b64decode(b"""
 eNrFWmtbG8cV/isYMCRunnZG2ts4MUi2QFyM66SOKa7cend2lzoXnoBFjNvov3fec9GsAMn+1g8CaXZ35sw573nPZfa/29PmZrr9eK3antwYO7mx4VPl4Ts+5t3R5MYX4Vt/clO6yU1Bo1thsHwR/mQ/hD9JGMrC\
 /2Y9/PHydEJPT27a+iynOXbDH/M8zN+fhlFcbidXk5vGhF+9QTXaCAsUmyxD1Tuc3NS90dPD9fCsScuwcC98wr1FMQh/+pPtyQVWwHzXYYaU5qO7XD4Lo2GBJshsXfjShis+CF+1+WSb5PrjONxXh/srfrZt83zJ\
 BV16yKqhnYZPXee0U54Pwmeis95ceeETVOfCx/fx/9lMZClOsccBhN+L65jwv3BDVsH9i7rdmSzNKww6MuhK8bf1z2AAnj2sd3dqWCzJR1BPsI/r87zBosFGzh/ryrB3eKgMD/v2bW5ZnbbPdubbbXEQFqnHYW47\
@@ -4915,16 +5822,18 @@ zroovk81xpQzqEg7hkjbCpezqqaUMLyOx62qQo4Q/iWh9UJ4VGobX14zgmjuVOcusthIUbMtoZC/Ud2/
 hV0dPEWX8jGLyCL/BYZYH/cO5GUWhlOR/iEVqnC4NpSsfvrCwYjky7Tpofeix/65LfkFVWgaPihPG3Csp/0igap6pwgTdC5KxZueuqRyaG06b2L4GLWI+uQlBnonhWim5AjVZHIAoJbC/7onDRSnrik5B0UWogtq\
 v+pBQh6Pfkw+DymLPkohuye1vRKdPmmWJyv4ZHc9bzlSlwJ+LfvEAKA0vCGEUEwqPiOAMckX+clAW/yJ9KGoPn7ZvgJeX+2HOFBlZ1tvENbeAD7/wOXjFrV89nz/BJdPJtNOD58owWx/s0bve/7rw7S8wluf1uR5\
 Ym2RmHCluZhefZoP9vu9IgzW5bTU10MBquBM2zLcncXYLHEmmf0PTRUSUg==\
-""")))
+""")
+    )
+)
 
 
 def _main():
     try:
         main()
     except FatalError as e:
-        print('\nA fatal error occurred: %s' % e)
+        print("\nA fatal error occurred: %s" % e)
         sys.exit(2)
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     _main()

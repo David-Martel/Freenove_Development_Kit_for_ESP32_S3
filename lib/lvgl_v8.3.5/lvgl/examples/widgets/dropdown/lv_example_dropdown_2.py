@@ -2,13 +2,7 @@
 # Create a drop down, up, left and right menus
 #
 
-opts = "\n".join([
-    "Apple",
-    "Banana",
-    "Orange",
-    "Melon",
-    "Grape",
-    "Raspberry"])
+opts = "\n".join(["Apple", "Banana", "Orange", "Melon", "Grape", "Raspberry"])
 
 dd = lv.dropdown(lv.scr_act())
 dd.set_options_static(opts)
@@ -30,5 +24,3 @@ dd.set_options_static(opts)
 dd.set_dir(lv.DIR.LEFT)
 dd.set_symbol(lv.SYMBOL.LEFT)
 dd.align(lv.ALIGN.RIGHT_MID, -10, 0)
-
-

@@ -21,4 +21,3 @@ obj.add_style(style, 0)
 
 label = lv.label(obj)
 label.set_text("Hello")
-

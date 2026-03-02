@@ -1,7 +1,9 @@
-from utime import ticks_ms
 import gc
 
+from utime import ticks_ms
+
 ITEM_CNT = 200
+
 
 def draw_event_cb(e):
     obj = e.get_target()
@@ -39,6 +41,7 @@ def draw_event_cb(e):
         sw_area.y2 -= 2
         dsc.draw_ctx.rect(rect_dsc, sw_area)
 
+
 def change_event_cb(e):
     obj = e.get_target()
     row = lv.C_Pointer()
@@ -51,6 +54,7 @@ def change_event_cb(e):
         table.clear_cell_ctrl(row.uint_val, 0, lv.table.CELL_CTRL.CUSTOM_1)
     else:
         table.add_cell_ctrl(row.uint_val, 0, lv.table.CELL_CTRL.CUSTOM_1)
+
 
 #
 # A very light-weighted list created from table
@@ -69,14 +73,16 @@ table = lv.table(lv.scr_act())
 table.set_size(150, 200)
 
 table.set_col_width(0, 150)
-table.set_row_cnt(ITEM_CNT)  # Not required but avoids a lot of memory reallocation lv_table_set_set_value
+table.set_row_cnt(
+    ITEM_CNT
+)  # Not required but avoids a lot of memory reallocation lv_table_set_set_value
 table.set_col_cnt(1)
 
 # Don't make the cell pressed, we will draw something different in the event
 table.remove_style(None, lv.PART.ITEMS | lv.STATE.PRESSED)
 
 for i in range(ITEM_CNT):
-    table.set_cell_value(i, 0, "Item " + str(i+1))
+    table.set_cell_value(i, 0, "Item " + str(i + 1))
 
 table.align(lv.ALIGN.CENTER, 0, -20)
 
@@ -86,10 +92,17 @@ table.add_event_cb(change_event_cb, lv.EVENT.VALUE_CHANGED, None)
 
 gc.collect()
 mem_used = mem_free - gc.mem_free()
-elaps = ticks_ms()-t
+elaps = ticks_ms() - t
 
 label = lv.label(lv.scr_act())
-label.set_text(str(ITEM_CNT) + " items were created in " + str(elaps) + " ms\n using " + str(mem_used) + " bytes of memory")
-#label.set_text(str(ITEM_CNT) + " items were created in " + str(elaps) + " ms")
+label.set_text(
+    str(ITEM_CNT)
+    + " items were created in "
+    + str(elaps)
+    + " ms\n using "
+    + str(mem_used)
+    + " bytes of memory"
+)
+# label.set_text(str(ITEM_CNT) + " items were created in " + str(elaps) + " ms")
 
 label.align(lv.ALIGN.BOTTOM_MID, 0, -10)

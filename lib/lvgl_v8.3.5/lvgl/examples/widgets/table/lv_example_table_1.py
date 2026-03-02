@@ -3,13 +3,15 @@ def draw_part_event_cb(e):
     dsc = lv.obj_draw_part_dsc_t.__cast__(e.get_param())
     # If the cells are drawn../
     if dsc.part == lv.PART.ITEMS:
-        row = dsc.id //  obj.get_col_cnt()
+        row = dsc.id // obj.get_col_cnt()
         col = dsc.id - row * obj.get_col_cnt()
 
         # Make the texts in the first cell center aligned
         if row == 0:
             dsc.label_dsc.align = lv.TEXT_ALIGN.CENTER
-            dsc.rect_dsc.bg_color = lv.palette_main(lv.PALETTE.BLUE).color_mix(dsc.rect_dsc.bg_color, lv.OPA._20)
+            dsc.rect_dsc.bg_color = lv.palette_main(lv.PALETTE.BLUE).color_mix(
+                dsc.rect_dsc.bg_color, lv.OPA._20
+            )
             dsc.rect_dsc.bg_opa = lv.OPA.COVER
 
         # In the first column align the texts to the right
@@ -18,7 +20,9 @@ def draw_part_event_cb(e):
 
         # Make every 2nd row grayish
         if row != 0 and (row % 2) == 0:
-            dsc.rect_dsc.bg_color = lv.palette_main(lv.PALETTE.GREY).color_mix(dsc.rect_dsc.bg_color, lv.OPA._10)
+            dsc.rect_dsc.bg_color = lv.palette_main(lv.PALETTE.GREY).color_mix(
+                dsc.rect_dsc.bg_color, lv.OPA._10
+            )
             dsc.rect_dsc.bg_opa = lv.OPA.COVER
 
 
@@ -50,4 +54,3 @@ table.center()
 
 # Add an event callback to apply some custom drawing
 table.add_event_cb(draw_part_event_cb, lv.EVENT.DRAW_PART_BEGIN, None)
-

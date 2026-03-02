@@ -17,66 +17,156 @@
 from __future__ import division, print_function
 
 import argparse
-import os  # noqa: F401. It is used in IDF scripts
 
 import espsecure
-
 import esptool
 
-from . import fields
 from .. import util
-from ..base_operations import (add_common_commands, add_force_write_always, burn_bit, burn_block_data,  # noqa: F401
-                               burn_efuse, check_error, dump, read_protect_efuse, summary, write_protect_efuse)  # noqa: F401
+from ..base_operations import (
+    add_common_commands,
+    add_force_write_always,
+    burn_block_data,  # noqa: F401
+    )  # noqa: F401
+from . import fields
 
 
 def protect_options(p):
-    p.add_argument('--no-write-protect', help='Disable write-protecting of the key. The key remains writable. '
-                   '(The keys use the RS coding scheme that does not support post-write data changes. Forced write can damage RS encoding bits.)'
-                   ' The write-protecting of keypurposes does not depend on the option, it will be set anyway.', action='store_true')
-    p.add_argument('--no-read-protect', help='Disable read-protecting of the key. The key remains readable software.'
-                   'The key with keypurpose[USER, RESERVED and *_DIGEST] will remain readable anyway. '
-                   'For the rest keypurposes the read-protection will be defined the option (Read-protect by default).', action='store_true')
+    p.add_argument(
+        "--no-write-protect",
+        help="Disable write-protecting of the key. The key remains writable. "
+        "(The keys use the RS coding scheme that does not support post-write data changes. Forced write can damage RS encoding bits.)"
+        " The write-protecting of keypurposes does not depend on the option, it will be set anyway.",
+        action="store_true",
+    )
+    p.add_argument(
+        "--no-read-protect",
+        help="Disable read-protecting of the key. The key remains readable software."
+        "The key with keypurpose[USER, RESERVED and *_DIGEST] will remain readable anyway. "
+        "For the rest keypurposes the read-protection will be defined the option (Read-protect by default).",
+        action="store_true",
+    )
 
 
 def add_commands(subparsers, efuses):
     add_common_commands(subparsers, efuses)
-    burn_key = subparsers.add_parser('burn_key', help='Burn the key block with the specified name')
+    burn_key = subparsers.add_parser(
+        "burn_key", help="Burn the key block with the specified name"
+    )
     protect_options(burn_key)
     add_force_write_always(burn_key)
-    burn_key.add_argument('block', help='Key block to burn', action='append', choices=efuses.BLOCKS_FOR_KEYS)
-    burn_key.add_argument('keyfile', help='File containing 256 bits of binary key data', action='append', type=argparse.FileType('rb'))
-    burn_key.add_argument('keypurpose', help='Purpose to set.', action='append', choices=fields.EfuseKeyPurposeField.KEY_PURPOSES_NAME)
+    burn_key.add_argument(
+        "block",
+        help="Key block to burn",
+        action="append",
+        choices=efuses.BLOCKS_FOR_KEYS,
+    )
+    burn_key.add_argument(
+        "keyfile",
+        help="File containing 256 bits of binary key data",
+        action="append",
+        type=argparse.FileType("rb"),
+    )
+    burn_key.add_argument(
+        "keypurpose",
+        help="Purpose to set.",
+        action="append",
+        choices=fields.EfuseKeyPurposeField.KEY_PURPOSES_NAME,
+    )
     for _ in efuses.BLOCKS_FOR_KEYS:
-        burn_key.add_argument('block', help='Key block to burn', nargs="?", action='append', metavar="BLOCK", choices=efuses.BLOCKS_FOR_KEYS)
-        burn_key.add_argument('keyfile', help='File containing 256 bits of binary key data', nargs="?", action='append', metavar="KEYFILE",
-                              type=argparse.FileType('rb'))
-        burn_key.add_argument('keypurpose', help='Purpose to set.', nargs="?", action='append', metavar="KEYPURPOSE",
-                              choices=fields.EfuseKeyPurposeField.KEY_PURPOSES_NAME)
+        burn_key.add_argument(
+            "block",
+            help="Key block to burn",
+            nargs="?",
+            action="append",
+            metavar="BLOCK",
+            choices=efuses.BLOCKS_FOR_KEYS,
+        )
+        burn_key.add_argument(
+            "keyfile",
+            help="File containing 256 bits of binary key data",
+            nargs="?",
+            action="append",
+            metavar="KEYFILE",
+            type=argparse.FileType("rb"),
+        )
+        burn_key.add_argument(
+            "keypurpose",
+            help="Purpose to set.",
+            nargs="?",
+            action="append",
+            metavar="KEYPURPOSE",
+            choices=fields.EfuseKeyPurposeField.KEY_PURPOSES_NAME,
+        )
 
-    burn_key_digest = subparsers.add_parser('burn_key_digest', help='Parse a RSA public key and burn the digest to key efuse block')
+    burn_key_digest = subparsers.add_parser(
+        "burn_key_digest",
+        help="Parse a RSA public key and burn the digest to key efuse block",
+    )
     protect_options(burn_key_digest)
     add_force_write_always(burn_key_digest)
-    burn_key_digest.add_argument('block', help='Key block to burn', action='append', choices=efuses.BLOCKS_FOR_KEYS)
-    burn_key_digest.add_argument('keyfile', help='Key file to digest (PEM format)', action='append', type=argparse.FileType('rb'))
-    burn_key_digest.add_argument('keypurpose', help='Purpose to set.', action='append', choices=fields.EfuseKeyPurposeField.DIGEST_KEY_PURPOSES)
+    burn_key_digest.add_argument(
+        "block",
+        help="Key block to burn",
+        action="append",
+        choices=efuses.BLOCKS_FOR_KEYS,
+    )
+    burn_key_digest.add_argument(
+        "keyfile",
+        help="Key file to digest (PEM format)",
+        action="append",
+        type=argparse.FileType("rb"),
+    )
+    burn_key_digest.add_argument(
+        "keypurpose",
+        help="Purpose to set.",
+        action="append",
+        choices=fields.EfuseKeyPurposeField.DIGEST_KEY_PURPOSES,
+    )
     for _ in efuses.BLOCKS_FOR_KEYS:
-        burn_key_digest.add_argument('block', help='Key block to burn', nargs="?", action='append', metavar="BLOCK", choices=efuses.BLOCKS_FOR_KEYS)
-        burn_key_digest.add_argument('keyfile', help='Key file to digest (PEM format)', nargs="?", action='append', metavar="KEYFILE",
-                                     type=argparse.FileType('rb'))
-        burn_key_digest.add_argument('keypurpose', help='Purpose to set.', nargs="?", action='append', metavar="KEYPURPOSE",
-                                     choices=fields.EfuseKeyPurposeField.DIGEST_KEY_PURPOSES)
+        burn_key_digest.add_argument(
+            "block",
+            help="Key block to burn",
+            nargs="?",
+            action="append",
+            metavar="BLOCK",
+            choices=efuses.BLOCKS_FOR_KEYS,
+        )
+        burn_key_digest.add_argument(
+            "keyfile",
+            help="Key file to digest (PEM format)",
+            nargs="?",
+            action="append",
+            metavar="KEYFILE",
+            type=argparse.FileType("rb"),
+        )
+        burn_key_digest.add_argument(
+            "keypurpose",
+            help="Purpose to set.",
+            nargs="?",
+            action="append",
+            metavar="KEYPURPOSE",
+            choices=fields.EfuseKeyPurposeField.DIGEST_KEY_PURPOSES,
+        )
 
-    p = subparsers.add_parser('set_flash_voltage',
-                              help='Permanently set the internal flash voltage regulator to either 1.8V, 3.3V or OFF. '
-                              'This means GPIO45 can be high or low at reset without changing the flash voltage.')
-    p.add_argument('voltage', help='Voltage selection', choices=['1.8V', '3.3V', 'OFF'])
+    p = subparsers.add_parser(
+        "set_flash_voltage",
+        help="Permanently set the internal flash voltage regulator to either 1.8V, 3.3V or OFF. "
+        "This means GPIO45 can be high or low at reset without changing the flash voltage.",
+    )
+    p.add_argument("voltage", help="Voltage selection", choices=["1.8V", "3.3V", "OFF"])
 
-    p = subparsers.add_parser('burn_custom_mac', help='Burn a 48-bit Custom MAC Address to EFUSE BLOCK3.')
-    p.add_argument('mac', help='Custom MAC Address to burn given in hexadecimal format with bytes separated by colons'
-                   ' (e.g. AA:CD:EF:01:02:03).', type=fields.base_fields.CheckArgValue(efuses, "CUSTOM_MAC"))
+    p = subparsers.add_parser(
+        "burn_custom_mac", help="Burn a 48-bit Custom MAC Address to EFUSE BLOCK3."
+    )
+    p.add_argument(
+        "mac",
+        help="Custom MAC Address to burn given in hexadecimal format with bytes separated by colons"
+        " (e.g. AA:CD:EF:01:02:03).",
+        type=fields.base_fields.CheckArgValue(efuses, "CUSTOM_MAC"),
+    )
     add_force_write_always(p)
 
-    p = subparsers.add_parser('get_custom_mac', help='Prints the Custom MAC Address.')
+    p = subparsers.add_parser("get_custom_mac", help="Prints the Custom MAC Address.")
 
 
 def burn_custom_mac(esp, efuses, args):
@@ -97,35 +187,39 @@ def set_flash_voltage(esp, efuses, args):
     sdio_reg = efuses["VDD_SPI_XPD"]
 
     # check efuses aren't burned in a way which makes this impossible
-    if args.voltage == 'OFF' and sdio_reg.get() != 0:
-        raise esptool.FatalError("Can't set flash regulator to OFF as VDD_SPI_XPD efuse is already burned")
+    if args.voltage == "OFF" and sdio_reg.get() != 0:
+        raise esptool.FatalError(
+            "Can't set flash regulator to OFF as VDD_SPI_XPD efuse is already burned"
+        )
 
-    if args.voltage == '1.8V' and sdio_tieh.get() != 0:
-        raise esptool.FatalError("Can't set regulator to 1.8V is VDD_SPI_TIEH efuse is already burned")
+    if args.voltage == "1.8V" and sdio_tieh.get() != 0:
+        raise esptool.FatalError(
+            "Can't set regulator to 1.8V is VDD_SPI_TIEH efuse is already burned"
+        )
 
-    if args.voltage == 'OFF':
+    if args.voltage == "OFF":
         msg = """
 Disable internal flash voltage regulator (VDD_SPI). SPI flash will need to be powered from an external source.
 The following efuse is burned: VDD_SPI_FORCE.
 It is possible to later re-enable the internal regulator (%s) by burning an additional efuse
 """ % ("to 3.3V" if sdio_tieh.get() != 0 else "to 1.8V or 3.3V")
-    elif args.voltage == '1.8V':
+    elif args.voltage == "1.8V":
         msg = """
 Set internal flash voltage regulator (VDD_SPI) to 1.8V.
 The following efuses are burned: VDD_SPI_FORCE, VDD_SPI_XPD.
 It is possible to later increase the voltage to 3.3V (permanently) by burning additional efuse VDD_SPI_TIEH
 """
-    elif args.voltage == '3.3V':
+    elif args.voltage == "3.3V":
         msg = """
 Enable internal flash voltage regulator (VDD_SPI) to 3.3V.
 The following efuses are burned: VDD_SPI_FORCE, VDD_SPI_XPD, VDD_SPI_TIEH.
 """
     print(msg)
 
-    sdio_force.save(1)   # Disable GPIO45
-    if args.voltage != 'OFF':
+    sdio_force.save(1)  # Disable GPIO45
+    if args.voltage != "OFF":
         sdio_reg.save(1)  # Enable internal regulator
-    if args.voltage == '3.3V':
+    if args.voltage == "3.3V":
         sdio_tieh.save(1)
     print("VDD_SPI setting complete.")
     if args.only_burn_at_end:
@@ -136,55 +230,103 @@ The following efuses are burned: VDD_SPI_FORCE, VDD_SPI_XPD, VDD_SPI_TIEH.
 def adc_info(esp, efuses, args):
     print("")
     if efuses["BLOCK2_VERSION"].get() == 1:
-        print("Temperature Sensor Calibration = {}C".format(efuses["TEMP_SENSOR_CAL"].get()))
+        print(
+            "Temperature Sensor Calibration = {}C".format(
+                efuses["TEMP_SENSOR_CAL"].get()
+            )
+        )
 
         print("")
         print("ADC1 readings stored in efuse BLOCK2:")
-        print("    MODE0 D1 reading  (250mV):  {}".format(efuses["ADC1_MODE0_D1"].get()))
-        print("    MODE0 D2 reading  (600mV):  {}".format(efuses["ADC1_MODE0_D2"].get()))
+        print(
+            "    MODE0 D1 reading  (250mV):  {}".format(efuses["ADC1_MODE0_D1"].get())
+        )
+        print(
+            "    MODE0 D2 reading  (600mV):  {}".format(efuses["ADC1_MODE0_D2"].get())
+        )
 
-        print("    MODE1 D1 reading  (250mV):  {}".format(efuses["ADC1_MODE1_D1"].get()))
-        print("    MODE1 D2 reading  (800mV):  {}".format(efuses["ADC1_MODE1_D2"].get()))
+        print(
+            "    MODE1 D1 reading  (250mV):  {}".format(efuses["ADC1_MODE1_D1"].get())
+        )
+        print(
+            "    MODE1 D2 reading  (800mV):  {}".format(efuses["ADC1_MODE1_D2"].get())
+        )
 
-        print("    MODE2 D1 reading  (250mV):  {}".format(efuses["ADC1_MODE2_D1"].get()))
-        print("    MODE2 D2 reading  (1000mV): {}".format(efuses["ADC1_MODE2_D2"].get()))
+        print(
+            "    MODE2 D1 reading  (250mV):  {}".format(efuses["ADC1_MODE2_D1"].get())
+        )
+        print(
+            "    MODE2 D2 reading  (1000mV): {}".format(efuses["ADC1_MODE2_D2"].get())
+        )
 
-        print("    MODE3 D1 reading  (250mV):  {}".format(efuses["ADC1_MODE3_D1"].get()))
-        print("    MODE3 D2 reading  (2000mV): {}".format(efuses["ADC1_MODE3_D2"].get()))
+        print(
+            "    MODE3 D1 reading  (250mV):  {}".format(efuses["ADC1_MODE3_D1"].get())
+        )
+        print(
+            "    MODE3 D2 reading  (2000mV): {}".format(efuses["ADC1_MODE3_D2"].get())
+        )
 
         print("")
         print("ADC2 readings stored in efuse BLOCK2:")
-        print("    MODE0 D1 reading  (250mV):  {}".format(efuses["ADC2_MODE0_D1"].get()))
-        print("    MODE0 D2 reading  (600mV):  {}".format(efuses["ADC2_MODE0_D2"].get()))
+        print(
+            "    MODE0 D1 reading  (250mV):  {}".format(efuses["ADC2_MODE0_D1"].get())
+        )
+        print(
+            "    MODE0 D2 reading  (600mV):  {}".format(efuses["ADC2_MODE0_D2"].get())
+        )
 
-        print("    MODE1 D1 reading  (250mV):  {}".format(efuses["ADC2_MODE1_D1"].get()))
-        print("    MODE1 D2 reading  (800mV):  {}".format(efuses["ADC2_MODE1_D2"].get()))
+        print(
+            "    MODE1 D1 reading  (250mV):  {}".format(efuses["ADC2_MODE1_D1"].get())
+        )
+        print(
+            "    MODE1 D2 reading  (800mV):  {}".format(efuses["ADC2_MODE1_D2"].get())
+        )
 
-        print("    MODE2 D1 reading  (250mV):  {}".format(efuses["ADC2_MODE2_D1"].get()))
-        print("    MODE2 D2 reading  (1000mV): {}".format(efuses["ADC2_MODE2_D2"].get()))
+        print(
+            "    MODE2 D1 reading  (250mV):  {}".format(efuses["ADC2_MODE2_D1"].get())
+        )
+        print(
+            "    MODE2 D2 reading  (1000mV): {}".format(efuses["ADC2_MODE2_D2"].get())
+        )
 
-        print("    MODE3 D1 reading  (250mV):  {}".format(efuses["ADC2_MODE3_D1"].get()))
-        print("    MODE3 D2 reading  (2000mV): {}".format(efuses["ADC2_MODE3_D2"].get()))
+        print(
+            "    MODE3 D1 reading  (250mV):  {}".format(efuses["ADC2_MODE3_D1"].get())
+        )
+        print(
+            "    MODE3 D2 reading  (2000mV): {}".format(efuses["ADC2_MODE3_D2"].get())
+        )
     else:
         print("BLOCK2_VERSION = {}".format(efuses["BLOCK2_VERSION"].get_meaning()))
 
 
 def burn_key(esp, efuses, args, digest=None):
     if digest is None:
-        datafile_list = args.keyfile[0:len([name for name in args.keyfile if name is not None]):]
+        datafile_list = args.keyfile[
+            0 : len([name for name in args.keyfile if name is not None]) :
+        ]
     else:
-        datafile_list = digest[0:len([name for name in digest if name is not None]):]
+        datafile_list = digest[0 : len([name for name in digest if name is not None]) :]
     efuses.force_write_always = args.force_write_always
-    block_name_list = args.block[0:len([name for name in args.block if name is not None]):]
-    keypurpose_list = args.keypurpose[0:len([name for name in args.keypurpose if name is not None]):]
+    block_name_list = args.block[
+        0 : len([name for name in args.block if name is not None]) :
+    ]
+    keypurpose_list = args.keypurpose[
+        0 : len([name for name in args.keypurpose if name is not None]) :
+    ]
 
     util.check_duplicate_name_in_list(block_name_list)
-    if len(block_name_list) != len(datafile_list) or len(block_name_list) != len(keypurpose_list):
-        raise esptool.FatalError("The number of blocks (%d), datafile (%d) and keypurpose (%d) should be the same." %
-                                 (len(block_name_list), len(datafile_list), len(keypurpose_list)))
+    if len(block_name_list) != len(datafile_list) or len(block_name_list) != len(
+        keypurpose_list
+    ):
+        raise esptool.FatalError(
+            "The number of blocks (%d), datafile (%d) and keypurpose (%d) should be the same."
+            % (len(block_name_list), len(datafile_list), len(keypurpose_list))
+        )
 
     print("Burn keys to blocks:")
-    for block_name, datafile, keypurpose in zip(block_name_list, datafile_list, keypurpose_list):
+    for block_name, datafile, keypurpose in zip(
+        block_name_list, datafile_list, keypurpose_list
+    ):
         efuse = None
         for block in efuses.blocks:
             if block_name == block.name or block_name in block.alias:
@@ -210,8 +352,10 @@ def burn_key(esp, efuses, args, digest=None):
         if revers_msg:
             print(revers_msg)
         if len(data) != num_bytes:
-            raise esptool.FatalError("Incorrect key file size %d. Key file must be %d bytes (%d bits) of raw binary key data." %
-                                     (len(data), num_bytes, num_bytes * 8))
+            raise esptool.FatalError(
+                "Incorrect key file size %d. Key file must be %d bytes (%d bits) of raw binary key data."
+                % (len(data), num_bytes, num_bytes * 8)
+            )
 
         if efuses[block.key_purpose_name].need_rd_protect(keypurpose):
             read_protect = False if args.no_read_protect else True
@@ -225,12 +369,21 @@ def burn_key(esp, efuses, args, digest=None):
         disable_wr_protect_key_purpose = False
         if efuses[block.key_purpose_name].get() != keypurpose:
             if efuses[block.key_purpose_name].is_writeable():
-                print("\t'%s': '%s' -> '%s'." % (block.key_purpose_name, efuses[block.key_purpose_name].get(), keypurpose))
+                print(
+                    "\t'%s': '%s' -> '%s'."
+                    % (
+                        block.key_purpose_name,
+                        efuses[block.key_purpose_name].get(),
+                        keypurpose,
+                    )
+                )
                 efuses[block.key_purpose_name].save(keypurpose)
                 disable_wr_protect_key_purpose = True
             else:
-                raise esptool.FatalError("It is not possible to change '%s' to '%s' because write protection bit is set." %
-                                         (block.key_purpose_name, keypurpose))
+                raise esptool.FatalError(
+                    "It is not possible to change '%s' to '%s' because write protection bit is set."
+                    % (block.key_purpose_name, keypurpose)
+                )
         else:
             print("\t'%s' is already '%s'." % (block.key_purpose_name, keypurpose))
             if efuses[block.key_purpose_name].is_writeable():
@@ -262,8 +415,12 @@ def burn_key(esp, efuses, args, digest=None):
 
 def burn_key_digest(esp, efuses, args):
     digest_list = []
-    datafile_list = args.keyfile[0:len([name for name in args.keyfile if name is not None]):]
-    block_list = args.block[0:len([block for block in args.block if block is not None]):]
+    datafile_list = args.keyfile[
+        0 : len([name for name in args.keyfile if name is not None]) :
+    ]
+    block_list = args.block[
+        0 : len([block for block in args.block if block is not None]) :
+    ]
     for block_name, datafile in zip(block_list, datafile_list):
         efuse = None
         for block in efuses.blocks:
@@ -274,15 +431,17 @@ def burn_key_digest(esp, efuses, args):
         num_bytes = efuse.bit_len // 8
         digest = espsecure._digest_rsa_public_key(datafile)
         if len(digest) != num_bytes:
-            raise esptool.FatalError("Incorrect digest size %d. Digest must be %d bytes (%d bits) of raw binary key data." %
-                                     (len(digest), num_bytes, num_bytes * 8))
+            raise esptool.FatalError(
+                "Incorrect digest size %d. Digest must be %d bytes (%d bits) of raw binary key data."
+                % (len(digest), num_bytes, num_bytes * 8)
+            )
         digest_list.append(digest)
     burn_key(esp, efuses, args, digest=digest_list)
 
 
 def espefuse(esp, efuses, args, command):
     parser = argparse.ArgumentParser()
-    subparsers = parser.add_subparsers(dest='operation')
+    subparsers = parser.add_subparsers(dest="operation")
     add_commands(subparsers, efuses)
     cmd_line_args = parser.parse_args(command.split())
     # copy arguments from args to cmd_line_args
@@ -302,7 +461,7 @@ def execute_scripts(esp, efuses, args):
     args.only_burn_at_end = True
 
     for file in scripts:
-        with open(file.name, 'r') as file:
+        with open(file.name, "r") as file:
             exec(file.read())
 
     if args.debug:

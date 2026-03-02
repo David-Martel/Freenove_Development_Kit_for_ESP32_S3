@@ -25,10 +25,10 @@ span.style.set_text_decor(lv.TEXT_DECOR.STRIKETHROUGH | lv.TEXT_DECOR.UNDERLINE)
 span.style.set_text_opa(lv.OPA._30)
 
 span = spans.new_span()
-span.set_text_static("good good study, day day up.");
-#if LV_FONT_MONTSERRAT_24
+span.set_text_static("good good study, day day up.")
+# if LV_FONT_MONTSERRAT_24
 #    lv_style_set_text_font(&span->style,  &lv_font_montserrat_24);
-#endif
+# endif
 span.style.set_text_color(lv.palette_main(lv.PALETTE.GREEN))
 
 span = spans.new_span()
@@ -38,9 +38,9 @@ span.style.set_text_color(lv.palette_main(lv.PALETTE.BLUE))
 span = spans.new_span()
 span.set_text_static("the boy no name.")
 span.style.set_text_color(lv.palette_main(lv.PALETTE.GREEN))
-#if LV_FONT_MONTSERRAT_20
+# if LV_FONT_MONTSERRAT_20
 #    lv_style_set_text_font(&span->style, &lv_font_montserrat_20);
-#endif
+# endif
 span.style.set_text_decor(lv.TEXT_DECOR.UNDERLINE)
 
 span = spans.new_span()
@@ -50,4 +50,3 @@ spans.refr_mode()
 
 # lv_span_del(spans, span);
 # lv_obj_del(spans);
-

@@ -20,15 +20,12 @@ import binascii
 import struct
 import time
 
+import esptool
+import reedsolo
 from bitstring import BitArray
 
-import esptool
-
-import reedsolo
-
+from .. import base_fields, util
 from .mem_definition import EfuseDefineBlocks, EfuseDefineFields, EfuseDefineRegisters
-from .. import base_fields
-from .. import util
 
 
 class EfuseBlock(base_fields.EfuseBlockBase):
@@ -45,7 +42,7 @@ class EfuseBlock(base_fields.EfuseBlockBase):
         data = self.get_raw(from_read=False)[::-1]
         if len(data) < self.len_of_burn_unit():
             add_empty_bytes = self.len_of_burn_unit() - len(data)
-            data = data + (b'\x00' * add_empty_bytes)
+            data = data + (b"\x00" * add_empty_bytes)
         if self.get_coding_scheme() == self.parent.REGS.CODING_SCHEME_RS:
             # takes 32 bytes
             # apply RS encoding
@@ -66,9 +63,9 @@ class EspEfuses(base_fields.EspEfusesBase):
     Wrapper object to manage the efuse fields in a connected ESP bootloader
     """
 
-    Blocks  = EfuseDefineBlocks()
-    Fields  = EfuseDefineFields()
-    REGS    = EfuseDefineRegisters
+    Blocks = EfuseDefineBlocks()
+    Fields = EfuseDefineFields()
+    REGS = EfuseDefineRegisters
     BURN_BLOCK_DATA_NAMES = Blocks.get_burn_block_data_names()
     BLOCKS_FOR_KEYS = Blocks.get_blocks_for_keys()
 
@@ -80,22 +77,45 @@ class EspEfuses(base_fields.EspEfusesBase):
         self.debug = debug
         self.do_not_confirm = do_not_confirm
         if esp.CHIP_NAME != "ESP32-S3":
-            raise esptool.FatalError("Expected the 'esp' param for ESP32-S3 chip but got for '%s'." % (esp.CHIP_NAME))
-        self.blocks = [EfuseBlock(self, self.Blocks.get(block), skip_read=skip_connect) for block in self.Blocks.BLOCKS]
+            raise esptool.FatalError(
+                "Expected the 'esp' param for ESP32-S3 chip but got for '%s'."
+                % (esp.CHIP_NAME)
+            )
+        self.blocks = [
+            EfuseBlock(self, self.Blocks.get(block), skip_read=skip_connect)
+            for block in self.Blocks.BLOCKS
+        ]
         if not skip_connect:
             self.get_coding_scheme_warnings()
-        self.efuses = [EfuseField.from_tuple(self, self.Fields.get(efuse), self.Fields.get(efuse).class_type) for efuse in self.Fields.EFUSES]
-        self.efuses += [EfuseField.from_tuple(self, self.Fields.get(efuse), self.Fields.get(efuse).class_type) for efuse in self.Fields.KEYBLOCKS]
+        self.efuses = [
+            EfuseField.from_tuple(
+                self, self.Fields.get(efuse), self.Fields.get(efuse).class_type
+            )
+            for efuse in self.Fields.EFUSES
+        ]
+        self.efuses += [
+            EfuseField.from_tuple(
+                self, self.Fields.get(efuse), self.Fields.get(efuse).class_type
+            )
+            for efuse in self.Fields.KEYBLOCKS
+        ]
         if skip_connect:
-            self.efuses += [EfuseField.from_tuple(self, self.Fields.get(efuse), self.Fields.get(efuse).class_type)
-                            for efuse in self.Fields.BLOCK2_CALIBRATION_EFUSES]
-        else:
-            if self["BLOCK2_VERSION"].get() == 1:
-                self.efuses += [EfuseField.from_tuple(self, self.Fields.get(efuse), self.Fields.get(efuse).class_type)
-                                for efuse in self.Fields.BLOCK2_CALIBRATION_EFUSES]
+            self.efuses += [
+                EfuseField.from_tuple(
+                    self, self.Fields.get(efuse), self.Fields.get(efuse).class_type
+                )
+                for efuse in self.Fields.BLOCK2_CALIBRATION_EFUSES
+            ]
+        elif self["BLOCK2_VERSION"].get() == 1:
+            self.efuses += [
+                EfuseField.from_tuple(
+                    self, self.Fields.get(efuse), self.Fields.get(efuse).class_type
+                )
+                for efuse in self.Fields.BLOCK2_CALIBRATION_EFUSES
+            ]
 
     def __getitem__(self, efuse_name):
-        """ Return the efuse field with the given name """
+        """Return the efuse field with the given name"""
         for e in self.efuses:
             if efuse_name == e.name:
                 return e
@@ -103,8 +123,12 @@ class EspEfuses(base_fields.EspEfusesBase):
         for efuse in self.Fields.BLOCK2_CALIBRATION_EFUSES:
             e = self.Fields.get(efuse)
             if e.name == efuse_name:
-                self.efuses += [EfuseField.from_tuple(self, self.Fields.get(efuse), self.Fields.get(efuse).class_type)
-                                for efuse in self.Fields.BLOCK2_CALIBRATION_EFUSES]
+                self.efuses += [
+                    EfuseField.from_tuple(
+                        self, self.Fields.get(efuse), self.Fields.get(efuse).class_type
+                    )
+                    for efuse in self.Fields.BLOCK2_CALIBRATION_EFUSES
+                ]
                 new_fields = True
         if new_fields:
             for e in self.efuses:
@@ -118,11 +142,19 @@ class EspEfuses(base_fields.EspEfusesBase):
     def print_status_regs(self):
         print("")
         self.blocks[0].print_block(self.blocks[0].err_bitarray, "err__regs", debug=True)
-        print('{:27} 0x{:08x}'.format('EFUSE_RD_RS_ERR0_REG', self.read_reg(self.REGS.EFUSE_RD_RS_ERR0_REG)))
-        print('{:27} 0x{:08x}'.format('EFUSE_RD_RS_ERR1_REG', self.read_reg(self.REGS.EFUSE_RD_RS_ERR1_REG)))
+        print(
+            "{:27} 0x{:08x}".format(
+                "EFUSE_RD_RS_ERR0_REG", self.read_reg(self.REGS.EFUSE_RD_RS_ERR0_REG)
+            )
+        )
+        print(
+            "{:27} 0x{:08x}".format(
+                "EFUSE_RD_RS_ERR1_REG", self.read_reg(self.REGS.EFUSE_RD_RS_ERR1_REG)
+            )
+        )
 
     def get_block_errors(self, block_num):
-        """ Returns (error count, failure boolean flag) """
+        """Returns (error count, failure boolean flag)"""
         return self.blocks[block_num].num_errors, self.blocks[block_num].fail
 
     def efuse_controller_setup(self):
@@ -136,7 +168,9 @@ class EspEfuses(base_fields.EspEfusesBase):
 
     def clear_pgm_registers(self):
         self.wait_efuse_idle()
-        for r in range(self.REGS.EFUSE_PGM_DATA0_REG, self.REGS.EFUSE_PGM_DATA0_REG + 32, 4):
+        for r in range(
+            self.REGS.EFUSE_PGM_DATA0_REG, self.REGS.EFUSE_PGM_DATA0_REG + 32, 4
+        ):
             self.write_reg(r, 0)
 
     def wait_efuse_idle(self):
@@ -145,7 +179,9 @@ class EspEfuses(base_fields.EspEfusesBase):
             # if self.read_reg(self.EFUSE_CMD_REG) == 0:
             if self.read_reg(self.REGS.EFUSE_STATUS_REG) & 0x7 == 1:
                 return
-        raise esptool.FatalError("Timed out waiting for Efuse controller command to complete")
+        raise esptool.FatalError(
+            "Timed out waiting for Efuse controller command to complete"
+        )
 
     def efuse_program(self, block):
         self.wait_efuse_idle()
@@ -160,26 +196,35 @@ class EspEfuses(base_fields.EspEfusesBase):
         self.write_reg(self.REGS.EFUSE_CONF_REG, self.REGS.EFUSE_READ_OP_CODE)
         # need to add a delay after triggering EFUSE_READ_CMD, as ROM loader checks some
         # efuse registers after each command is completed
-        self.write_reg(self.REGS.EFUSE_CMD_REG, self.REGS.EFUSE_READ_CMD, delay_after_us=1000)
+        self.write_reg(
+            self.REGS.EFUSE_CMD_REG, self.REGS.EFUSE_READ_CMD, delay_after_us=1000
+        )
         self.wait_efuse_idle()
 
     def set_efuse_timing(self):
-        """ Set timing registers for burning efuses """
+        """Set timing registers for burning efuses"""
         # Configure clock
         apb_freq = self.get_crystal_freq()
         if apb_freq != 40:
-            raise esptool.FatalError("The eFuse supports only xtal=40M (xtal was %d)" % apb_freq)
+            raise esptool.FatalError(
+                "The eFuse supports only xtal=40M (xtal was %d)" % apb_freq
+            )
 
-        self.update_reg(self.REGS.EFUSE_WR_TIM_CONF2_REG, self.REGS.EFUSE_PWR_OFF_NUM_M, 0x40)
+        self.update_reg(
+            self.REGS.EFUSE_WR_TIM_CONF2_REG, self.REGS.EFUSE_PWR_OFF_NUM_M, 0x40
+        )
 
     def get_coding_scheme_warnings(self, silent=False):
-        """ Check if the coding scheme has detected any errors. """
+        """Check if the coding scheme has detected any errors."""
         old_addr_reg = 0
         reg_value = 0
         ret_fail = False
         for block in self.blocks:
             if block.id == 0:
-                words = [self.read_reg(self.REGS.EFUSE_RD_REPEAT_ERR0_REG + offs * 4) for offs in range(5)]
+                words = [
+                    self.read_reg(self.REGS.EFUSE_RD_REPEAT_ERR0_REG + offs * 4)
+                    for offs in range(5)
+                ]
                 data = BitArray()
                 for word in reversed(words):
                     data.append("uint:32=%d" % word)
@@ -188,7 +233,9 @@ class EspEfuses(base_fields.EspEfusesBase):
                 block.num_errors = block.err_bitarray.count(True)
                 block.fail = block.num_errors != 0
             else:
-                addr_reg, err_num_mask, err_num_offs, fail_bit = self.REGS.BLOCK_ERRORS[block.id]
+                addr_reg, err_num_mask, err_num_offs, fail_bit = self.REGS.BLOCK_ERRORS[
+                    block.id
+                ]
                 if err_num_mask is None or err_num_offs is None or fail_bit is None:
                     continue
                 if addr_reg != old_addr_reg:
@@ -198,7 +245,10 @@ class EspEfuses(base_fields.EspEfusesBase):
                 block.num_errors = (reg_value >> err_num_offs) & err_num_mask
             ret_fail |= block.fail
             if not silent and (block.fail or block.num_errors):
-                print("Error(s) in BLOCK%d [ERRORS:%d FAIL:%d]" % (block.id, block.num_errors, block.fail))
+                print(
+                    "Error(s) in BLOCK%d [ERRORS:%d FAIL:%d]"
+                    % (block.id, block.num_errors, block.fail)
+                )
         if (self.debug or ret_fail) and not silent:
             self.print_status_regs()
         return ret_fail
@@ -220,17 +270,21 @@ class EfuseField(base_fields.EfuseFieldBase):
     @staticmethod
     def from_tuple(parent, efuse_tuple, type_class):
         return {
-            "mac":          EfuseMacField,
-            "keypurpose":   EfuseKeyPurposeField,
-            "t_sensor":     EfuseTempSensor,
-            "adc_tp":       EfuseAdcPointCalibration,
+            "mac": EfuseMacField,
+            "keypurpose": EfuseKeyPurposeField,
+            "t_sensor": EfuseTempSensor,
+            "adc_tp": EfuseAdcPointCalibration,
         }.get(type_class, EfuseField)(parent, efuse_tuple)
 
     def get_info(self):
         output = "%s (BLOCK%d)" % (self.name, self.block)
         errs, fail = self.parent.get_block_errors(self.block)
         if errs != 0 or fail:
-            output += "[FAIL:%d]" % (fail) if self.block == 0 else "[ERRS:%d FAIL:%d]" % (errs, fail)
+            output += (
+                "[FAIL:%d]" % (fail)
+                if self.block == 0
+                else "[ERRS:%d FAIL:%d]" % (errs, fail)
+            )
         if self.efuse_class == "keyblock":
             name = self.parent.blocks[self.block].key_purpose_name
             if name is not None:
@@ -256,12 +310,18 @@ class EfuseAdcPointCalibration(EfuseField):
 class EfuseMacField(EfuseField):
     def check_format(self, new_value_str):
         if new_value_str is None:
-            raise esptool.FatalError("Required MAC Address in AB:CD:EF:01:02:03 format!")
+            raise esptool.FatalError(
+                "Required MAC Address in AB:CD:EF:01:02:03 format!"
+            )
         if new_value_str.count(":") != 5:
-            raise esptool.FatalError("MAC Address needs to be a 6-byte hexadecimal format separated by colons (:)!")
+            raise esptool.FatalError(
+                "MAC Address needs to be a 6-byte hexadecimal format separated by colons (:)!"
+            )
         hexad = new_value_str.replace(":", "")
         if len(hexad) != 12:
-            raise esptool.FatalError("MAC Address needs to be a 6-byte hexadecimal number (12 hexadecimal characters)!")
+            raise esptool.FatalError(
+                "MAC Address needs to be a 6-byte hexadecimal number (12 hexadecimal characters)!"
+            )
         # order of bytearray = b'\xaa\xcd\xef\x01\x02\x03',
         bindata = binascii.unhexlify(hexad)
         # unicast address check according to https://tools.ietf.org/html/rfc7042#section-2.1
@@ -286,7 +346,11 @@ class EfuseMacField(EfuseField):
 
     def save(self, new_value):
         def print_field(e, new_value):
-            print("    - '{}' ({}) {} -> {}".format(e.name, e.description, e.get_bitstring(), new_value))
+            print(
+                "    - '{}' ({}) {} -> {}".format(
+                    e.name, e.description, e.get_bitstring(), new_value
+                )
+            )
 
         if self.name == "CUSTOM_MAC":
             bitarray_mac = self.convert_to_bitstring(new_value)
@@ -299,19 +363,79 @@ class EfuseMacField(EfuseField):
 
 class EfuseKeyPurposeField(EfuseField):
     KEY_PURPOSES = [
-        ("USER",                         0,  None,       None,      "no_need_rd_protect"),   # User purposes (software-only use)
-        ("RESERVED",                     1,  None,       None,      "no_need_rd_protect"),   # Reserved
-        ("XTS_AES_256_KEY_1",            2,  None,       "Reverse", "need_rd_protect"),      # XTS_AES_256_KEY_1 (flash/PSRAM encryption)
-        ("XTS_AES_256_KEY_2",            3,  None,       "Reverse", "need_rd_protect"),      # XTS_AES_256_KEY_2 (flash/PSRAM encryption)
-        ("XTS_AES_128_KEY",              4,  None,       "Reverse", "need_rd_protect"),      # XTS_AES_128_KEY (flash/PSRAM encryption)
-        ("HMAC_DOWN_ALL",                5,  None,       None,      "need_rd_protect"),      # HMAC Downstream mode
-        ("HMAC_DOWN_JTAG",               6,  None,       None,      "need_rd_protect"),      # JTAG soft enable key (uses HMAC Downstream mode)
-        ("HMAC_DOWN_DIGITAL_SIGNATURE",  7,  None,       None,      "need_rd_protect"),      # Digital Signature peripheral key (uses HMAC Downstream mode)
-        ("HMAC_UP",                      8,  None,       None,      "need_rd_protect"),      # HMAC Upstream mode
-        ("SECURE_BOOT_DIGEST0",          9,  "DIGEST",   None,      "no_need_rd_protect"),   # SECURE_BOOT_DIGEST0 (Secure Boot key digest)
-        ("SECURE_BOOT_DIGEST1",          10, "DIGEST",   None,      "no_need_rd_protect"),   # SECURE_BOOT_DIGEST1 (Secure Boot key digest)
-        ("SECURE_BOOT_DIGEST2",          11, "DIGEST",   None,      "no_need_rd_protect"),   # SECURE_BOOT_DIGEST2 (Secure Boot key digest)
-        ("XTS_AES_256_KEY",              -1, "VIRTUAL",  None,      "no_need_rd_protect"),   # Virtual purpose splits to XTS_AES_256_KEY_1 and XTS_AES_256_KEY_2
+        (
+            "USER",
+            0,
+            None,
+            None,
+            "no_need_rd_protect",
+        ),  # User purposes (software-only use)
+        ("RESERVED", 1, None, None, "no_need_rd_protect"),  # Reserved
+        (
+            "XTS_AES_256_KEY_1",
+            2,
+            None,
+            "Reverse",
+            "need_rd_protect",
+        ),  # XTS_AES_256_KEY_1 (flash/PSRAM encryption)
+        (
+            "XTS_AES_256_KEY_2",
+            3,
+            None,
+            "Reverse",
+            "need_rd_protect",
+        ),  # XTS_AES_256_KEY_2 (flash/PSRAM encryption)
+        (
+            "XTS_AES_128_KEY",
+            4,
+            None,
+            "Reverse",
+            "need_rd_protect",
+        ),  # XTS_AES_128_KEY (flash/PSRAM encryption)
+        ("HMAC_DOWN_ALL", 5, None, None, "need_rd_protect"),  # HMAC Downstream mode
+        (
+            "HMAC_DOWN_JTAG",
+            6,
+            None,
+            None,
+            "need_rd_protect",
+        ),  # JTAG soft enable key (uses HMAC Downstream mode)
+        (
+            "HMAC_DOWN_DIGITAL_SIGNATURE",
+            7,
+            None,
+            None,
+            "need_rd_protect",
+        ),  # Digital Signature peripheral key (uses HMAC Downstream mode)
+        ("HMAC_UP", 8, None, None, "need_rd_protect"),  # HMAC Upstream mode
+        (
+            "SECURE_BOOT_DIGEST0",
+            9,
+            "DIGEST",
+            None,
+            "no_need_rd_protect",
+        ),  # SECURE_BOOT_DIGEST0 (Secure Boot key digest)
+        (
+            "SECURE_BOOT_DIGEST1",
+            10,
+            "DIGEST",
+            None,
+            "no_need_rd_protect",
+        ),  # SECURE_BOOT_DIGEST1 (Secure Boot key digest)
+        (
+            "SECURE_BOOT_DIGEST2",
+            11,
+            "DIGEST",
+            None,
+            "no_need_rd_protect",
+        ),  # SECURE_BOOT_DIGEST2 (Secure Boot key digest)
+        (
+            "XTS_AES_256_KEY",
+            -1,
+            "VIRTUAL",
+            None,
+            "no_need_rd_protect",
+        ),  # Virtual purpose splits to XTS_AES_256_KEY_1 and XTS_AES_256_KEY_2
     ]
 
     KEY_PURPOSES_NAME = [name[0] for name in KEY_PURPOSES]

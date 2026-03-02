@@ -1,26 +1,26 @@
 #!/usr/bin/env python3
 
-'''
+"""
 Generates lv_conf_internal.h from lv_conf_template.h to provide default values
-'''
+"""
 
 import os
-import sys
 import re
+import sys
 
 SCRIPT_DIR = os.path.dirname(__file__)
 LV_CONF_TEMPLATE = os.path.join(SCRIPT_DIR, "..", "lv_conf_template.h")
 LV_CONF_INTERNAL = os.path.join(SCRIPT_DIR, "..", "src", "lv_conf_internal.h")
 
-if sys.version_info < (3,6,0):
-  print("Python >=3.6 is required", file=sys.stderr)
-  exit(1)
+if sys.version_info < (3, 6, 0):
+    print("Python >=3.6 is required", file=sys.stderr)
+    exit(1)
 
 fin = open(LV_CONF_TEMPLATE)
 fout = open(LV_CONF_INTERNAL, "w")
 
 fout.write(
-'''/**
+    """/**
  * GENERATED FILE, DO NOT EDIT IT!
  * @file lv_conf_internal.h
  * Make sure all the defines of lv_conf.h have a default value
@@ -76,75 +76,80 @@ fout.write(
 /*----------------------------------
  * Start parsing lv_conf_template.h
  -----------------------------------*/
-'''
+"""
 )
 
 started = 0
 
 for line in fin.read().splitlines():
-  if not started:
-    if '#define LV_CONF_H' in line:
-      started = 1
-      continue
+    if not started:
+        if "#define LV_CONF_H" in line:
+            started = 1
+            continue
+        else:
+            continue
+
+    if "/*--END OF LV_CONF_H--*/" in line:
+        break
+
+    # Is there a #define in this line?
+    r = re.search(
+        r"^([\s]*)#[\s]*(undef|define)[\s]+([^\s]+).*$", line
+    )  # \s means any white space character
+
+    if r:
+        indent = r[1]
+
+        name = r[3]
+        name = re.sub(
+            r"\(.*?\)", "", name, 1
+        )  # remove parentheses from macros. E.g. MY_FUNC(5) -> MY_FUNC
+
+        line = re.sub(r"[\s]*", "", line, 1)
+
+        # If the value should be 1 (enabled) by default use a more complex structure for Kconfig checks because
+        # if a not defined CONFIG_... value should be interpreted as 0 and not the LVGL default
+        is_one = re.search(r"#[\s]*define[\s]*[A-Z0-9_]+[\s]+1([\s]*$|[\s]+)", line)
+        if is_one:
+            # 1. Use the value if already set from lv_conf.h or anything else (i.e. do nothing)
+            # 2. In Kconfig environment use the CONFIG_... value if set, else use 0
+            # 3. In not Kconfig environment use the LVGL's default value
+
+            fout.write(
+                f"{indent}#ifndef {name}\n"
+                f"{indent}    #ifdef _LV_KCONFIG_PRESENT\n"
+                f"{indent}        #ifdef CONFIG_{name.upper()}\n"
+                f"{indent}            #define {name} CONFIG_{name.upper()}\n"
+                f"{indent}        #else\n"
+                f"{indent}            #define {name} 0\n"
+                f"{indent}        #endif\n"
+                f"{indent}    #else\n"
+                f"{indent}        {line}\n"
+                f"{indent}    #endif\n"
+                f"{indent}#endif\n"
+            )
+        else:
+            # 1. Use the value if already set from lv_conf.h or anything else  (i.e. do nothing)
+            # 2. Use the Kconfig value if set
+            # 3. Use the LVGL's default value
+
+            fout.write(
+                f"{indent}#ifndef {name}\n"
+                f"{indent}    #ifdef CONFIG_{name.upper()}\n"
+                f"{indent}        #define {name} CONFIG_{name.upper()}\n"
+                f"{indent}    #else\n"
+                f"{indent}        {line}\n"
+                f"{indent}    #endif\n"
+                f"{indent}#endif\n"
+            )
+
+    elif re.search("^ *typedef .*;.*$", line):
+        continue  # ignore typedefs to avoid redeclaration
     else:
-      continue
-
-  if '/*--END OF LV_CONF_H--*/' in line: break
-
-  #Is there a #define in this line?
-  r = re.search(r'^([\s]*)#[\s]*(undef|define)[\s]+([^\s]+).*$', line)   # \s means any white space character
-
-  if r:
-    indent = r[1]
-
-    name = r[3]
-    name = re.sub('\(.*?\)', '', name, 1)    #remove parentheses from macros. E.g. MY_FUNC(5) -> MY_FUNC
-
-    line = re.sub('[\s]*', '', line, 1)
-
-    #If the value should be 1 (enabled) by default use a more complex structure for Kconfig checks because
-    #if a not defined CONFIG_... value should be interpreted as 0 and not the LVGL default
-    is_one = re.search(r'#[\s]*define[\s]*[A-Z0-9_]+[\s]+1([\s]*$|[\s]+)', line)
-    if is_one:
-      #1. Use the value if already set from lv_conf.h or anything else (i.e. do nothing)
-      #2. In Kconfig environment use the CONFIG_... value if set, else use 0
-      #3. In not Kconfig environment use the LVGL's default value
-
-      fout.write(
-        f'{indent}#ifndef {name}\n'
-        f'{indent}    #ifdef _LV_KCONFIG_PRESENT\n'
-        f'{indent}        #ifdef CONFIG_{name.upper()}\n'
-        f'{indent}            #define {name} CONFIG_{name.upper()}\n'
-        f'{indent}        #else\n'
-        f'{indent}            #define {name} 0\n'
-        f'{indent}        #endif\n'
-        f'{indent}    #else\n'
-        f'{indent}        {line}\n'
-        f'{indent}    #endif\n'
-        f'{indent}#endif\n'
-      )
-    else:
-      #1. Use the value if already set from lv_conf.h or anything else  (i.e. do nothing)
-      #2. Use the Kconfig value if set
-      #3. Use the LVGL's default value
-
-      fout.write(
-        f'{indent}#ifndef {name}\n'
-        f'{indent}    #ifdef CONFIG_{name.upper()}\n'
-        f'{indent}        #define {name} CONFIG_{name.upper()}\n'
-        f'{indent}    #else\n'
-        f'{indent}        {line}\n'
-        f'{indent}    #endif\n'
-        f'{indent}#endif\n'
-      )
-
-  elif re.search('^ *typedef .*;.*$', line):
-    continue   #ignore typedefs to avoid redeclaration
-  else:
-    fout.write(f'{line}\n')
+        fout.write(f"{line}\n")
 
 fout.write(
-'''
+    """
 
 /*----------------------------------
  * End of parsing lv_conf_template.h
@@ -177,7 +182,7 @@ LV_EXPORT_CONST_INT(LV_DPI_DEF);
 #endif  /*defined(LV_CONF_SKIP)*/
 
 #endif  /*LV_CONF_INTERNAL_H*/
-'''
+"""
 )
 
 fin.close()

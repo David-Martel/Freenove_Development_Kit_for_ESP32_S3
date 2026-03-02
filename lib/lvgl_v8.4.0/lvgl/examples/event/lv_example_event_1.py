@@ -1,4 +1,4 @@
-class Event_1():
+class Event_1:
     def __init__(self):
         self.cnt = 1
         #
@@ -14,12 +14,13 @@ class Event_1():
         label.set_text("Click me!")
         label.center()
 
-    def event_cb(self,e):
+    def event_cb(self, e):
         print("Clicked")
 
         btn = e.get_target()
         label = btn.get_child(0)
         label.set_text(str(self.cnt))
         self.cnt += 1
+
 
 evt1 = Event_1()

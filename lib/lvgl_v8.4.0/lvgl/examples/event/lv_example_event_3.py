@@ -1,5 +1,4 @@
 def event_cb(e):
-
     # The original target of the event. Can be the buttons or the container
     target = e.get_target()
     # print(type(target))
@@ -10,6 +9,7 @@ def event_cb(e):
 
     # Make the clicked buttons red
     target.set_style_bg_color(lv.palette_main(lv.PALETTE.RED), 0)
+
 
 #
 # Demonstrate event bubbling

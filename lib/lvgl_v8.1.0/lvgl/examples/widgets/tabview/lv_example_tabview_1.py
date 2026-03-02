@@ -29,7 +29,5 @@ label = lv.label(tab2)
 label.set_text("Second tab")
 
 label = lv.label(tab3)
-label.set_text("Third tab");
-
+label.set_text("Third tab")
 label.scroll_to_view_recursive(lv.ANIM.ON)
-

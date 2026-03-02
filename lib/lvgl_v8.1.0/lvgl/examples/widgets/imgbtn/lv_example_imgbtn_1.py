@@ -7,40 +7,37 @@ decoder.open_cb = open_png
 
 # Create an image from the png file
 try:
-    with open('../../assets/imgbtn_left.png','rb') as f:
+    with open("../../assets/imgbtn_left.png", "rb") as f:
         imgbtn_left_data = f.read()
 except:
     print("Could not find imgbtn_left.png")
     sys.exit()
-    
-imgbtn_left_dsc = lv.img_dsc_t({
-  'data_size': len(imgbtn_left_data),
-  'data': imgbtn_left_data 
-})
+
+imgbtn_left_dsc = lv.img_dsc_t(
+    {"data_size": len(imgbtn_left_data), "data": imgbtn_left_data}
+)
 
 try:
-    with open('../../assets/imgbtn_mid.png','rb') as f:
+    with open("../../assets/imgbtn_mid.png", "rb") as f:
         imgbtn_mid_data = f.read()
 except:
     print("Could not find imgbtn_mid.png")
     sys.exit()
-    
-imgbtn_mid_dsc = lv.img_dsc_t({
-  'data_size': len(imgbtn_mid_data),
-  'data': imgbtn_mid_data 
-})
+
+imgbtn_mid_dsc = lv.img_dsc_t(
+    {"data_size": len(imgbtn_mid_data), "data": imgbtn_mid_data}
+)
 
 try:
-    with open('../../assets/imgbtn_right.png','rb') as f:
+    with open("../../assets/imgbtn_right.png", "rb") as f:
         imgbtn_right_data = f.read()
 except:
     print("Could not find imgbtn_right.png")
     sys.exit()
-    
-imgbtn_right_dsc = lv.img_dsc_t({
-  'data_size': len(imgbtn_right_data),
-  'data': imgbtn_right_data 
-})
+
+imgbtn_right_dsc = lv.img_dsc_t(
+    {"data_size": len(imgbtn_right_data), "data": imgbtn_right_data}
+)
 
 # Create a transition animation on width transformation and recolor.
 tr_prop = [lv.STYLE.TRANSFORM_WIDTH, lv.STYLE.IMG_RECOLOR_OPA, 0]
@@ -61,7 +58,9 @@ style_pr.set_transform_width(20)
 
 # Create an image button
 imgbtn1 = lv.imgbtn(lv.scr_act())
-imgbtn1.set_src(lv.imgbtn.STATE.RELEASED, imgbtn_left_dsc, imgbtn_mid_dsc, imgbtn_right_dsc)
+imgbtn1.set_src(
+    lv.imgbtn.STATE.RELEASED, imgbtn_left_dsc, imgbtn_mid_dsc, imgbtn_right_dsc
+)
 imgbtn1.add_style(style_def, 0)
 imgbtn1.add_style(style_pr, lv.STATE.PRESSED)
 
@@ -69,6 +68,5 @@ imgbtn1.align(lv.ALIGN.CENTER, 0, 0)
 
 # Create a label on the image button
 label = lv.label(imgbtn1)
-label.set_text("Button");
+label.set_text("Button")
 label.align(lv.ALIGN.CENTER, 0, -4)
-

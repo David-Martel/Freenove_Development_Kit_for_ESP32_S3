@@ -3,7 +3,6 @@
 import os
 import shutil
 import sys
-from pathlib import Path
 
 # Base project directory - change this to your project path
 PROJECT_ROOT = "c:/codedev/auricleinc/freenove/esp32s3"
@@ -406,15 +405,14 @@ def create_template_source_file(file_path, component, is_header=False):
             f.write(f"#define {guard}\n\n")
             f.write(f"// {filename} for {component} component\n\n")
             f.write(f"#endif // {guard}\n")
-        else:
-            if filename.endswith(tuple(SOURCE_EXTENSIONS[1:])):  # .cpp, .cc
-                f.write(f"// {filename} for {component} component\n")
-                f.write("#include <Arduino.h>\n")
-                f.write(f'#include "{os.path.splitext(filename)[0]}.h"\n\n')
-                f.write("// TODO: Implement component functionality\n")
-            else:  # .c
-                f.write(f"// {filename} for {component} component\n\n")
-                f.write("// TODO: Implement component functionality\n")
+        elif filename.endswith(tuple(SOURCE_EXTENSIONS[1:])):  # .cpp, .cc
+            f.write(f"// {filename} for {component} component\n")
+            f.write("#include <Arduino.h>\n")
+            f.write(f'#include "{os.path.splitext(filename)[0]}.h"\n\n')
+            f.write("// TODO: Implement component functionality\n")
+        else:  # .c
+            f.write(f"// {filename} for {component} component\n\n")
+            f.write("// TODO: Implement component functionality\n")
 
     print(f"Created template {filename} for {component} component")
 
@@ -480,13 +478,12 @@ def process_component_files(component, search_dirs):
     elif component == "main_ui":
         required_sources = ["main_ui.cpp", "ui_helpers.cpp"]
         required_headers = ["main_ui.h", "ui_helpers.h"]
+    elif component == "ft6336u":
+        required_sources = ["FT6336U.cpp"]
+        required_headers = ["FT6336U.h"]
     else:
-        if component == "ft6336u":
-            required_sources = ["FT6336U.cpp"]
-            required_headers = ["FT6336U.h"]
-        else:
-            required_sources = [f"{component}.cpp"]
-            required_headers = [f"{component}.h"]
+        required_sources = [f"{component}.cpp"]
+        required_headers = [f"{component}.h"]
 
     # Process source files
     for src_filename in required_sources:

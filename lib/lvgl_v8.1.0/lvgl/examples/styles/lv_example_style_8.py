@@ -20,8 +20,5 @@ style.set_text_decor(lv.TEXT_DECOR.UNDERLINE)
 # Create an object with the new style
 obj = lv.label(lv.scr_act())
 obj.add_style(style, 0)
-obj.set_text("Text of\n"
-             "a label");
-
+obj.set_text("Text of\na label")
 obj.center()
-

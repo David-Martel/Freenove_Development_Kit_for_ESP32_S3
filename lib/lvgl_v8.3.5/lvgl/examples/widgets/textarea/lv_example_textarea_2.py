@@ -46,4 +46,3 @@ kb = lv.keyboard(lv.scr_act())
 kb.set_size(LV_HOR_RES, LV_VER_RES // 2)
 
 kb.set_textarea(pwd_ta)  # Focus it on one of the text areas to start
-
